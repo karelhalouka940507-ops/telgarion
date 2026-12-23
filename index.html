@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Grumpstone: Telgarion — Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Mapa města Telgarion"></canvas>
+
+    <!-- Loading veil -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-crest">⚔</div>
+        <h1>GRUMPSTONE: TELGARION</h1>
+        <p id="loadingText">Načítání města Telgarion…</p>
+        <div class="loading-bar"><div id="loadingFill" class="loading-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Top-left Hero Card -->
+    <aside id="heroHud" class="hud-panel hero-card" aria-label="Hrdina">
+      <div class="portrait-ring">
+        <img src="assets/goblin/portrait.webp" alt="Goblin – Zvěd" width="64" height="64" />
+      </div>
+      <div class="hero-info">
+        <div class="hero-title">Goblin</div>
+        <div class="hero-sub">Zvěd Telgarionu</div>
+        <div id="heroStateBadge" class="state-badge state-idle">
+          <span class="state-dot"></span>
+          <span id="heroStateText">Stojí</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Top-center District Plaque -->
+    <header id="districtBanner" class="hud-panel district-banner" aria-live="polite">
+      <div class="district-label">MĚSTO TELGARION</div>
+      <div id="districtName" class="district-name">Radniční náměstí</div>
+    </header>
+
+    <!-- Bottom-left Zoom & Camera Controls -->
+    <div id="controlsDock" class="controls-dock">
+      <div class="hud-panel zoom-bar">
+        <button id="btnZoomIn" class="icon-btn" title="Přiblížit (+)" aria-label="Přiblížit">+</button>
+        <span id="zoomLabel" class="zoom-label">100%</span>
+        <button id="btnZoomOut" class="icon-btn" title="Oddálit (−)" aria-label="Oddálit">−</button>
+        <div class="divider"></div>
+        <button id="btnCenter" class="icon-btn" title="Vycentrovat na Goblina (Mezerník)" aria-label="Vycentrovat na Goblina">🎯</button>
+      </div>
+      <div id="hintPill" class="hud-panel hint-pill">
+        <span><strong>1× klik</strong>: chůze · <strong>2× klik</strong>: běh · <strong>kolečko / pinch</strong>: zoom · <strong>tažení</strong>: posun</span>
+        <button id="btnCloseHint" class="hint-close" title="Skrýt nápovědu" aria-label="Skrýt nápovědu">×</button>
+      </div>
+    </div>
+
+    <!-- Bottom-right Interactive Minimap -->
+    <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
+      <div class="minimap-header">
+        <span>TELGARION</span>
+        <span class="demo-tag">DEMO</span>
+      </div>
+      <canvas id="minimapCanvas" width="216" height="144"></canvas>
+    </aside>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

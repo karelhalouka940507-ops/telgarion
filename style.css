@@ -1,0 +1,441 @@
+:root {
+  --wood-dark: rgba(24, 18, 14, 0.88);
+  --wood-mid: rgba(38, 28, 20, 0.92);
+  --gold: #d6ad60;
+  --gold-bright: #f2cf83;
+  --gold-dim: rgba(214, 173, 96, 0.35);
+  --parchment: #f1e4c6;
+  --muted: #bfa988;
+  --emerald: #6ee7a8;
+  --amber: #fbbf24;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0f1310;
+  color: var(--parchment);
+  font-family: "Crimson Pro", Georgia, serif;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+#gameCanvas.panning {
+  cursor: grabbing;
+}
+
+/* Shared medieval carved-wood & antique gold panel */
+.hud-panel {
+  position: fixed;
+  background: linear-gradient(180deg, var(--wood-mid), var(--wood-dark));
+  border: 1.5px solid var(--gold-dim);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 224, 160, 0.14);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 20;
+}
+
+/* Hero Card */
+.hero-card {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+}
+
+.portrait-ring {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 50% 35%, #3f3126, #19130f);
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(214, 173, 96, 0.25), inset 0 0 10px rgba(0,0,0,0.6);
+}
+
+.portrait-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+}
+
+.hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 102px;
+}
+
+.hero-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.hero-sub {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.1;
+}
+
+.state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  width: fit-content;
+  border: 1px solid rgba(255,255,255,0.12);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.state-idle {
+  background: rgba(191, 169, 136, 0.14);
+  color: #d7c7ae;
+}
+
+.state-walk {
+  background: rgba(110, 231, 168, 0.16);
+  color: var(--emerald);
+  border-color: rgba(110, 231, 168, 0.4);
+}
+
+.state-run {
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--amber);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+/* Top-center District Plaque */
+.district-banner {
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 22px 8px;
+  text-align: center;
+  pointer-events: none;
+  min-width: 220px;
+}
+
+.district-label {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+  opacity: 0.85;
+}
+
+.district-name {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--parchment);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  letter-spacing: 0.04em;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+/* Bottom-left Controls Dock */
+.controls-dock {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 20;
+}
+
+.zoom-bar {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(214, 173, 96, 0.1);
+  color: var(--gold-bright);
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.icon-btn:hover {
+  background: rgba(214, 173, 96, 0.24);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.zoom-label {
+  min-width: 48px;
+  text-align: center;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--parchment);
+}
+
+.divider {
+  width: 1px;
+  height: 22px;
+  background: var(--gold-dim);
+  margin: 0 3px;
+}
+
+.hint-pill {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 520px;
+}
+
+.hint-pill strong {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.hint-pill.hidden {
+  display: none;
+}
+
+.hint-close {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.hint-close:hover {
+  color: var(--parchment);
+}
+
+/* Bottom-right Minimap */
+.minimap-wrap {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.minimap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.demo-tag {
+  background: rgba(214, 173, 96, 0.18);
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 9px;
+  color: var(--gold-bright);
+}
+
+#minimapCanvas {
+  display: block;
+  width: 216px;
+  height: 144px;
+  border-radius: 7px;
+  border: 1px solid rgba(214, 173, 96, 0.28);
+  cursor: crosshair;
+  background: #101511;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #201a14 0%, #0d0f0d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: opacity 0.45s ease;
+}
+
+.loading-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-card {
+  text-align: center;
+  padding: 32px 40px;
+  border: 1.5px solid var(--gold-dim);
+  border-radius: 16px;
+  background: rgba(24, 18, 14, 0.9);
+  box-shadow: var(--shadow);
+  max-width: 90vw;
+}
+
+.loading-crest {
+  font-size: 32px;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.loading-card h1 {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+  margin-bottom: 8px;
+}
+
+.loading-card p {
+  font-size: 15px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.loading-bar {
+  width: 240px;
+  height: 6px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+.loading-fill {
+  width: 10%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+  transition: width 0.2s ease;
+}
+
+/* Mobile Portrait & Landscape */
+@media (max-width: 720px) {
+  .hero-card {
+    padding: 6px 10px 6px 6px;
+    gap: 8px;
+  }
+  .portrait-ring {
+    width: 44px;
+    height: 44px;
+  }
+  .hero-title {
+    font-size: 14px;
+  }
+  .hero-sub {
+    display: none;
+  }
+  .state-badge {
+    font-size: 11.5px;
+    padding: 1px 7px;
+    margin-top: 2px;
+  }
+  .district-banner {
+    top: max(12px, env(safe-area-inset-top));
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    transform: none;
+    min-width: 0;
+    padding: 6px 12px;
+    text-align: right;
+  }
+  .district-label {
+    font-size: 8.5px;
+  }
+  .district-name {
+    font-size: 13.5px;
+  }
+  .minimap-wrap {
+    padding: 4px;
+  }
+  #minimapCanvas {
+    width: 132px;
+    height: 88px;
+  }
+  .hint-pill {
+    display: none;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 450px) {
+  .hint-pill {
+    display: none;
+  }
+  #minimapCanvas {
+    width: 138px;
+    height: 92px;
+  }
+  .portrait-ring {
+    width: 42px;
+    height: 42px;
+  }
+  .hero-sub {
+    display: none;
+  }
+}
