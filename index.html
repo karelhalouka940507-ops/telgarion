@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Grumpstone: Telgarion — Demo v4</title>
+  <title>Grumpstone: Telgarion — Demo v5</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
@@ -29,11 +29,11 @@
     <!-- Top-left Hero Card -->
     <aside id="heroHud" class="hud-panel hero-card" aria-label="Hrdina">
       <div class="portrait-ring">
-        <img src="assets/goblin/portrait.webp" alt="Goblin – Zvěd" width="64" height="64" />
+        <img id="heroPortraitImg" src="assets/heroes/portraits/goblin.webp" alt="Goblin" width="64" height="64" />
       </div>
       <div class="hero-info">
-        <div class="hero-title">Goblin</div>
-        <div class="hero-sub">Zvěd Telgarionu</div>
+        <div id="heroTitleEl" class="hero-title">Goblin</div>
+        <div id="heroSubEl" class="hero-sub">Zvěd · boj, skok, šplhání</div>
         <div id="heroStateBadge" class="state-badge state-idle">
           <span class="state-dot"></span>
           <span id="heroStateText">Stojí</span>
@@ -47,9 +47,73 @@
 
     <!-- Top-center District Plaque -->
     <header id="districtBanner" class="hud-panel district-banner" aria-live="polite">
-      <div class="district-label">MĚSTO TELGARION</div>
+      <div id="districtLabel" class="district-label">MĚSTO TELGARION</div>
       <div id="districtName" class="district-name">Radniční náměstí</div>
     </header>
+
+
+    <!-- Top-right Hero Picker Button -->
+    <button id="btnHeroPicker" class="hud-panel hero-picker-btn" type="button" title="Výběr hrdiny" aria-label="Výběr hrdiny">
+      <span aria-hidden="true">🛡</span>
+      <span id="currentHeroLabel">Hrdina</span>
+    </button>
+
+    <!-- Hero Selection Carousel Modal -->
+    <div id="heroPickerOverlay" class="hero-picker-overlay hidden" role="dialog" aria-label="Výběr hrdiny">
+      <div class="hero-picker-card">
+        <div class="map-picker-head">
+          <h2>Výběr hrdiny</h2>
+          <button id="btnCloseHeroPicker" class="map-picker-close" type="button" aria-label="Zavřít">×</button>
+        </div>
+        <p class="map-picker-sub">Táhni prstem/myší nebo použij šipky · 14 hratelných postav</p>
+        <div class="carousel-stage">
+          <button id="btnHeroPrev" class="carousel-arrow" type="button" aria-label="Předchozí hrdina">‹</button>
+          <div id="heroCarouselTrack" class="carousel-track"></div>
+          <button id="btnHeroNext" class="carousel-arrow" type="button" aria-label="Další hrdina">›</button>
+        </div>
+        <div class="carousel-info">
+          <div id="carouselHeroName" class="carousel-hero-name">Goblin</div>
+          <div id="carouselHeroDesc" class="carousel-hero-desc">Zvěd · boj, skok, šplhání</div>
+          <div class="carousel-actions">
+            <button id="btnConfirmHero" class="carousel-confirm-btn" type="button">Vybrat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-right Map Picker Button -->
+    <button id="btnMapPicker" class="hud-panel map-picker-btn" type="button" title="Výběr mapy" aria-label="Výběr mapy">
+      <span class="map-picker-icon" aria-hidden="true">🗺</span>
+      <span id="currentMapLabel">Telgarion</span>
+      <span class="map-picker-caret" aria-hidden="true">▾</span>
+    </button>
+
+    <!-- Map Picker Modal -->
+    <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-label="Výběr mapy">
+      <div class="map-picker-card">
+        <div class="map-picker-head">
+          <h2>Výběr mapy</h2>
+          <button id="btnCloseMapPicker" class="map-picker-close" type="button" aria-label="Zavřít">×</button>
+        </div>
+        <p class="map-picker-sub">Vyber město k prozkoumání a boji:</p>
+        <div class="map-picker-grid">
+          <button class="map-card active" data-map="telgarion" type="button">
+            <img src="assets/minimap.webp" alt="Mapa města Telgarion" />
+            <div class="map-card-body">
+              <div class="map-card-title">Telgarion</div>
+              <div class="map-card-desc">Elfské město · zmatený král · 10 elfských stráží</div>
+            </div>
+          </button>
+          <button class="map-card" data-map="sun_city" type="button">
+            <img src="assets/sun_city/minimap.webp" alt="Mapa Slunečního města – Chrám Slunce" />
+            <div class="map-card-body">
+              <div class="map-card-title">Chrám Slunce</div>
+              <div class="map-card-desc">Pouštní přístavní město · 15 skřetích strážců</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Bottom-left Zoom & Camera Controls -->
     <div id="controlsDock" class="controls-dock">
@@ -105,8 +169,8 @@
     <!-- Bottom-right Interactive Minimap -->
     <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
       <div class="minimap-header">
-        <span>TELGARION</span>
-        <span class="demo-tag">v4 · BOJ</span>
+        <span id="minimapTitle">TELGARION</span>
+        <span class="demo-tag">v5 · 2 MAPY</span>
       </div>
       <canvas id="minimapCanvas" width="216" height="144"></canvas>
     </aside>

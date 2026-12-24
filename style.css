@@ -643,3 +643,255 @@ html, body, #app {
   .combat-btn svg { width: 30px; height: 30px; margin-top: 4px; }
   .combat-label { font-size: 7px; }
 }
+
+/* v5 Map Picker */
+.map-picker-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  color: var(--gold-bright, #f2cf83);
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  z-index: 30;
+}
+.map-picker-btn:hover { filter: brightness(1.12); }
+.map-picker-caret { opacity: 0.8; font-size: 11px; }
+
+.map-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 6, 4, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 95;
+  padding: 16px;
+}
+.map-picker-overlay.hidden { display: none; }
+.map-picker-card {
+  width: min(740px, 96vw);
+  background: linear-gradient(180deg, #2c2117 0%, #1a130d 100%);
+  border: 2px solid #d6ad60;
+  border-radius: 16px;
+  padding: 20px 22px 22px;
+  color: #f6e7c1;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+}
+.map-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.map-picker-head h2 {
+  margin: 0;
+  font-family: "Cinzel", Georgia, serif;
+  color: #f2cf83;
+  font-size: 20px;
+}
+.map-picker-close {
+  border: none;
+  background: none;
+  color: #c8b693;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.map-picker-sub {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  color: #d8c6a2;
+}
+.map-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.map-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(214, 173, 96, 0.35);
+  background: #16100b;
+  color: #f6e7c1;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.map-card:hover {
+  transform: translateY(-2px);
+  border-color: #f2cf83;
+}
+.map-card.active {
+  border-color: #f2cf83;
+  box-shadow: 0 0 0 2px rgba(242, 207, 131, 0.35);
+}
+.map-card img {
+  width: 100%;
+  height: 185px;
+  object-fit: cover;
+  display: block;
+}
+.map-card-body { padding: 10px 12px 12px; }
+.map-card-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f2cf83;
+}
+.map-card-desc {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: #d6c5a3;
+}
+@media (max-width: 720px) {
+  .map-picker-btn {
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    right: max(12px, env(safe-area-inset-right));
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .map-picker-grid { grid-template-columns: 1fr; }
+  .map-card img { height: 140px; }
+}
+
+/* v5 Hero Selection Carousel */
+.hero-card { cursor: pointer; }
+.hero-picker-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: calc(max(14px, env(safe-area-inset-right)) + 168px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  color: var(--gold-bright, #f2cf83);
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  z-index: 30;
+}
+.hero-picker-btn:hover { filter: brightness(1.12); }
+
+.hero-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 6, 4, 0.78);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 96;
+  padding: 16px;
+}
+.hero-picker-overlay.hidden { display: none; }
+.hero-picker-card {
+  width: min(860px, 96vw);
+  background: linear-gradient(180deg, #2c2117 0%, #19120c 100%);
+  border: 2px solid #d6ad60;
+  border-radius: 18px;
+  padding: 20px 22px 22px;
+  color: #f6e7c1;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7);
+  user-select: none;
+}
+.carousel-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.carousel-arrow {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid #d6ad60;
+  background: rgba(36, 24, 15, 0.92);
+  color: #f2cf83;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 5;
+}
+.carousel-arrow:hover { background: rgba(74, 52, 28, 0.95); }
+.carousel-track {
+  position: relative;
+  flex: 1;
+  height: 210px;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.carousel-track:active { cursor: grabbing; }
+.carousel-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 148px;
+  height: 148px;
+  margin-left: -74px;
+  margin-top: -74px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.24s cubic-bezier(.22,.8,.28,1), opacity 0.24s ease, filter 0.24s ease;
+}
+.carousel-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.carousel-item.is-center {
+  filter: drop-shadow(0 0 18px rgba(242, 207, 131, 0.72));
+  z-index: 10;
+}
+.carousel-info { text-align: center; margin-top: 6px; }
+.carousel-hero-name {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #f2cf83;
+}
+.carousel-hero-desc { margin-top: 3px; font-size: 13.5px; color: #d8c6a2; }
+.carousel-actions { margin-top: 14px; }
+.carousel-confirm-btn {
+  font-family: "Cinzel", Georgia, serif;
+  font-weight: 700;
+  font-size: 16px;
+  padding: 10px 34px;
+  border-radius: 999px;
+  border: 1.5px solid #f7df9d;
+  background: linear-gradient(180deg, #e0b865, #a97c2e);
+  color: #1f140b;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.carousel-confirm-btn:hover { filter: brightness(1.08); }
+.combat-dock.hidden-for-hero { display: none !important; }
+.goblin-hp.hidden-for-hero { display: none !important; }
+
+@media (max-width: 720px) {
+  .hero-picker-btn {
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    right: calc(max(12px, env(safe-area-inset-right)) + 132px);
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+  .carousel-track { height: 176px; }
+  .carousel-item { width: 124px; height: 124px; margin-left: -62px; margin-top: -62px; }
+}

@@ -12,6 +12,38 @@
   const heroStateBadge = document.getElementById("heroStateBadge");
   const heroStateText = document.getElementById("heroStateText");
   const districtNameEl = document.getElementById("districtName");
+  const districtLabelEl = document.getElementById("districtLabel");
+  const minimapTitleEl = document.getElementById("minimapTitle");
+  const currentMapLabelEl = document.getElementById("currentMapLabel");
+  const btnMapPicker = document.getElementById("btnMapPicker");
+  const btnCloseMapPicker = document.getElementById("btnCloseMapPicker");
+  const mapPickerOverlay = document.getElementById("mapPickerOverlay");
+
+  const MAPS = {
+    telgarion: {
+      id: "telgarion",
+      title: "Telgarion",
+      bannerLabel: "MĚSTO TELGARION",
+      minimapTitle: "TELGARION",
+      metaUrl: "assets/map_meta.json",
+      zonesUrl: "assets/zones.json",
+      minimapUrl: "assets/minimap.webp",
+      tilesDir: "assets/tiles",
+      hasKing: true,
+    },
+    sun_city: {
+      id: "sun_city",
+      title: "Chrám Slunce",
+      bannerLabel: "SLUNEČNÍ MĚSTO",
+      minimapTitle: "CHRÁM SLUNCE",
+      metaUrl: "assets/sun_city/map_meta.json",
+      zonesUrl: "assets/sun_city/zones.json",
+      minimapUrl: "assets/sun_city/minimap.webp",
+      tilesDir: "assets/sun_city/tiles",
+      hasKing: false,
+    },
+  };
+  let currentMapId = "telgarion";
   const zoomLabelEl = document.getElementById("zoomLabel");
   const btnZoomIn = document.getElementById("btnZoomIn");
   const btnZoomOut = document.getElementById("btnZoomOut");
@@ -31,9 +63,38 @@
   let debugZones = false;
 
   const tileCache = new Map();
+  const HERO_CATALOG = [
+    { id: "goblin",    name: "Goblin",              sub: "Zvěd · boj, skok, šplhání",     height: 80,  canCombat: true,  canTraverse: true,  portrait: "assets/heroes/portraits/goblin.webp" },
+    { id: "orc",       name: "Bílý ork",            sub: "Válečník · chůze a běh",        height: 112, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/orc.webp" },
+    { id: "tavern",    name: "Šenkýřka",            sub: "Hospodská · chůze a běh",       height: 96,  canCombat: false, canTraverse: false, dressSway: true, portrait: "assets/heroes/portraits/tavern.webp" },
+    { id: "elf",       name: "Elfí střelec",        sub: "Lovec s kuší · chůze a běh",    height: 98,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/elf.webp" },
+    { id: "minotaur",  name: "Minotaur",            sub: "Rudý kolos · chůze a běh",      height: 116, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/minotaur.webp" },
+    { id: "dwarf",     name: "Trpaslík s vlkem",    sub: "Průvodce + vlk · chůze a běh",  height: 78,  canCombat: false, canTraverse: false, hasWolf: true, portrait: "assets/heroes/portraits/dwarf.webp" },
+    { id: "sorceress", name: "Čarodějka z džungle", sub: "Mágyně s holí · chůze a běh",   height: 96,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/sorceress.webp" },
+    { id: "mole",      name: "Krtek horník",        sub: "Kutil s lucernou · chůze a běh",height: 76,  canCombat: false, canTraverse: false, lanternGlow: true, portrait: "assets/heroes/portraits/mole.webp" },
+    { id: "pirate",    name: "Pirátka",             sub: "Korzárka · chůze a běh",        height: 96,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/pirate.webp" },
+    { id: "wolfman",   name: "Vlčí válečník",       sub: "Vlkodlak · chůze a běh",        height: 114, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/wolfman.webp" },
+    { id: "winged",    name: "Okřídlený slepec",    sub: "Poutník · chůze a běh",         height: 104, canCombat: false, canTraverse: false, wingSway: true, portrait: "assets/heroes/portraits/winged.webp" },
+    { id: "scribe",    name: "Písař",               sub: "Půlčík s brkem · chůze a běh",  height: 74,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/scribe.webp" },
+    { id: "scholar",   name: "Učenec s ocasem",     sub: "Knihomol · chůze a běh",        height: 98,  canCombat: false, canTraverse: false, tailSway: true, portrait: "assets/heroes/portraits/scholar.webp" },
+    { id: "bard",      name: "Bard",                sub: "Pěvec s loutnou · chůze a běh", height: 98,  canCombat: false, canTraverse: false, capeSway: true, portrait: "assets/heroes/portraits/bard.webp" },
+  ];
+  let currentHeroId = "goblin";
+  let carouselIdx = 0;
+  const heroRosterParts = {};
+  let wolfImg = null;
+  const wolfCompanion = { x: 0, y: 0, angle: 0, animTime: 0, moving: false };
+  function currentHeroDef() { return HERO_CATALOG.find((h) => h.id === currentHeroId) || HERO_CATALOG[0]; }
   const goblinParts = {}; // pose -> { torso, legL, legR }
   const guardParts = {};  // pose -> { torso, legL, legR }
+  const skretParts = {};  // pose -> { torso, legL, legR }
   const kingParts = {};   // pose -> { torso, legL, legR }
+  const skretCombatImgs = {};
+  const SKRET_COMBAT_FILES = [
+    "skret_ready","skret_overhead","skret_side","skret_block","skret_planted",
+    "skret_thrust","skret_charge","skret_lunge","skret_cry",
+    "death_00","death_01","death_02","death_03","death_04","death_05"
+  ];
   const goblinExtras = { climb: [] }; // sneak_front, idle_crossed, climb cycle
 
   const camera = {
@@ -175,24 +236,47 @@
     return null;
   }
 
+  let allGroundObstaclePolys = [];
+
+  function isPointInGroundObstacle(wx, wy, r = 0) {
+    for (let k = 0; k < allGroundObstaclePolys.length; k++) {
+      const poly = allGroundObstaclePolys[k];
+      if (pointInPoly(wx, wy, poly)) return true;
+      if (r > 0) {
+        if (
+          pointInPoly(wx + r, wy, poly) ||
+          pointInPoly(wx - r, wy, poly) ||
+          pointInPoly(wx, wy + r, poly) ||
+          pointInPoly(wx, wy - r, poly)
+        ) return true;
+      }
+    }
+    return false;
+  }
+
+  function isPointBlockedOnGround(wx, wy, r = 6) {
+    if (!meta || !groundWalkGrid) return false;
+    const c = worldToCell(wx, wy);
+    if (!isCellWalkable(c.cx, c.cy, groundWalkGrid)) return true;
+    return isPointInGroundObstacle(wx, wy, r);
+  }
+
   function rasterizeZonesIntoGroundGrid() {
     groundWalkGrid = new Uint8Array(baseWalkGrid);
     const W = meta.navW, H = meta.navH, CELL = meta.navCell;
-    const allPolys = [
+    allGroundObstaclePolys = [
       ...zones.blocked.map((z) => z.poly),
       ...zones.jumpable.map((z) => z.poly),
       ...zones.climbable.map((z) => z.poly),
     ];
+    const inset = CELL * 0.35;
     for (let cy = 0; cy < H; cy++) {
       const wy = (cy + 0.5) * CELL;
       for (let cx = 0; cx < W; cx++) {
         if (groundWalkGrid[cy * W + cx] === 0) continue;
         const wx = (cx + 0.5) * CELL;
-        for (let k = 0; k < allPolys.length; k++) {
-          if (pointInPoly(wx, wy, allPolys[k])) {
-            groundWalkGrid[cy * W + cx] = 0;
-            break;
-          }
+        if (isPointInGroundObstacle(wx, wy, inset)) {
+          groundWalkGrid[cy * W + cx] = 0;
         }
       }
     }
@@ -299,11 +383,14 @@
   function hasLineOfSight(ax, ay, bx, by, grid) {
     const dx = bx - ax, dy = by - ay;
     const dist = Math.hypot(dx, dy);
-    const steps = Math.max(1, Math.ceil(dist / (meta.navCell * 0.45)));
-    for (let i = 1; i < steps; i++) {
+    const steps = Math.max(2, Math.ceil(dist / 8));
+    const checkObs = (grid === groundWalkGrid);
+    for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      const c = worldToCell(ax + dx * t, ay + dy * t);
+      const px = ax + dx * t, py = ay + dy * t;
+      const c = worldToCell(px, py);
       if (!isCellWalkable(c.cx, c.cy, grid)) return false;
+      if (checkObs && i < steps && isPointInGroundObstacle(px, py, 6)) return false;
     }
     return true;
   }
@@ -398,7 +485,7 @@
       }
     }
 
-    if (!found) return [finalTarget];
+    if (!found) return [];
 
     const rawPts = [];
     let cur = gIdx;
@@ -471,8 +558,9 @@
       startY = dismountPt.y;
     }
 
-    // Case C: Target is a JUMPABLE low object
-    if (hit && hit.kind === "jumpable") {
+    const canTrav = currentHeroDef().canTraverse;
+    // Case C: Target is a JUMPABLE low object (Goblin only)
+    if (canTrav && hit && hit.kind === "jumpable") {
       const approach = findApproachPointOutsidePoly(startX, startY, wx, wy, hit.zone.poly, 26);
       if (Math.hypot(approach.x - startX, approach.y - startY) > 10) {
         const p = findPath(startX, startY, approach.x, approach.y, groundWalkGrid);
@@ -491,8 +579,8 @@
       return;
     }
 
-    // Case D: Target is a CLIMBABLE city wall (hradby)
-    if (hit && hit.kind === "climbable") {
+    // Case D: Target is a CLIMBABLE city wall (hradby, Goblin only)
+    if (canTrav && hit && hit.kind === "climbable") {
       const approach = findApproachPointOutsidePoly(startX, startY, wx, wy, hit.zone.poly, 24);
       if (Math.hypot(approach.x - startX, approach.y - startY) > 10) {
         const p = findPath(startX, startY, approach.x, approach.y, groundWalkGrid);
@@ -619,8 +707,11 @@
       const wp1 = g.waypoints[1] || wp0;
       guards.push({
         id: g.id,
-        name: g.name,
+        name: g.name || zones.npcLabel || "Elfský strážný",
+        npcKind: g.npcKind || zones.npcKind || "guard",
         pair: g.pair,
+        patrolPath: null,
+        patrolIdx: 0,
         waypoints: g.waypoints.map((p) => ({ x: p[0], y: p[1] })),
         loop: Boolean(g.loop),
         speed: g.speed || 72,
@@ -666,7 +757,17 @@
         continue;
       }
 
-      const tgt = g.waypoints[g.wpIdx];
+      const wp = g.waypoints[g.wpIdx];
+      if (!g.patrolPath) {
+        if (hasLineOfSight(g.x, g.y, wp.x, wp.y, groundWalkGrid)) {
+          g.patrolPath = [wp];
+        } else {
+          const p = findPath(g.x, g.y, wp.x, wp.y, groundWalkGrid);
+          g.patrolPath = p.length ? p : [wp];
+        }
+        g.patrolIdx = 0;
+      }
+      const tgt = g.patrolPath[g.patrolIdx] || wp;
       const dx = tgt.x - g.x;
       const dy = tgt.y - g.y;
       const dist = Math.hypot(dx, dy);
@@ -677,25 +778,39 @@
         let diff = desired - g.angle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        g.angle += diff * Math.min(1, dt * 10);
+        g.angle += diff * Math.min(1, dt * 14);
       }
 
       if (dist <= step) {
-        g.x = tgt.x;
-        g.y = tgt.y;
-        // Advance waypoint
-        if (g.loop) {
-          g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
-        } else {
-          if (g.wpIdx === g.waypoints.length - 1) g.dir = -1;
-          else if (g.wpIdx === 0) g.dir = 1;
-          g.wpIdx += g.dir;
+        if (!isPointBlockedOnGround(tgt.x, tgt.y, 4)) {
+          g.x = tgt.x;
+          g.y = tgt.y;
         }
-        g.state = "idle";
-        g.pauseTimer = g.pauseDur;
+        g.patrolIdx++;
+        if (g.patrolIdx >= g.patrolPath.length) {
+          g.patrolPath = null;
+          if (g.loop) {
+            g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
+          } else {
+            if (g.wpIdx === g.waypoints.length - 1) g.dir = -1;
+            else if (g.wpIdx === 0) g.dir = 1;
+            g.wpIdx += g.dir;
+          }
+          g.state = "idle";
+          g.pauseTimer = g.pauseDur;
+        }
       } else {
-        g.x += (dx / dist) * step;
-        g.y += (dy / dist) * step;
+        const nx = g.x + (dx / dist) * step;
+        const ny = g.y + (dy / dist) * step;
+        if (!isPointBlockedOnGround(nx, ny, 4)) {
+          g.x = nx; g.y = ny;
+        } else if (!isPointBlockedOnGround(nx, g.y, 4)) {
+          g.x = nx;
+        } else if (!isPointBlockedOnGround(g.x, ny, 4)) {
+          g.y = ny;
+        } else {
+          g.patrolPath = null;
+        }
         g.animTime += dt * 6.8;
       }
     }
@@ -710,7 +825,7 @@
       entry.img.decoding = "async";
       entry.img.onload = () => { entry.loaded = true; };
       entry.img.onerror = () => { entry.failed = true; };
-      entry.img.src = "assets/tiles/t_" + c + "_" + r + ".webp";
+      entry.img.src = MAPS[currentMapId].tilesDir + "/t_" + c + "_" + r + ".webp";
       tileCache.set(key, entry);
     }
     return entry;
@@ -731,7 +846,7 @@
       if (deg > 25 && deg < 65)     return { pose: "stand_fr", flipX: false };
       if (deg > 115 && deg < 155)   return { pose: "stand_fr", flipX: true };
       if (deg <= 25 || deg > 315)   return { pose: "stand_right", flipX: false };
-      return { pose: "stand_left", flipX: false };
+      return { pose: "stand_right", flipX: true };
     } else if (kind === "king") {
       // King poses: stand_front, stand_fr (3/4 right), stand_back, stand_left (profile facing left)
       if (deg >= 225 && deg <= 315) return { pose: "stand_back", flipX: false };
@@ -753,8 +868,9 @@
 
   function drawArticulatedCharacter(opts) {
     const { kind, x, y, z, angle, state, animTime, idleTime, heightWorld, isHero, jumpProgress } = opts;
-    const partsMap = kind === "goblin" ? goblinParts : guardParts;
-    const metaMap  = kind === "goblin" ? rigMeta.goblin : rigMeta.guard;
+    const isCustomHero = (kind !== "goblin" && kind !== "guard" && kind !== "skret" && kind !== "king");
+    const partsMap = kind === "goblin" ? goblinParts : kind === "skret" ? skretParts : isCustomHero ? (heroRosterParts[kind] || goblinParts) : guardParts;
+    const metaMap  = kind === "goblin" ? rigMeta.goblin : kind === "skret" ? rigMeta.skret : isCustomHero ? ((rigMeta.heroes && rigMeta.heroes[kind]) || rigMeta.goblin) : rigMeta.guard;
 
     // Ground shadow stays on ground (or object top) while character elevates by z!
     const shadowScale = clamp(1.0 - z * 0.005, 0.58, 1.0);
@@ -844,14 +960,15 @@
       bobY = -Math.abs(c) * (isRun ? 4.8 : 2.6);
       if (pm.isSide) {
         const amp = isRun ? 0.56 : 0.44; // radians (~25° walk, ~32° run)
+        // Forward-walking stride (foot lifts while swinging forward +X, planted while pushing back -X)
         angL = -s * amp;
         angR =  s * amp;
-        liftL = Math.max(0, -c) * (isRun ? 8.5 : 4.8);
-        liftR = Math.max(0,  c) * (isRun ? 8.5 : 4.8);
-        dxL = -s * (isRun ? 6.5 : 3.2);
-        dxR =  s * (isRun ? 6.5 : 3.2);
-        syL = 1 - Math.max(0, -c) * (isRun ? 0.14 : 0.08);
-        syR = 1 - Math.max(0,  c) * (isRun ? 0.14 : 0.08);
+        liftL = Math.max(0,  c) * (isRun ? 8.5 : 4.8);
+        liftR = Math.max(0, -c) * (isRun ? 8.5 : 4.8);
+        dxL =  s * (isRun ? 6.5 : 3.2);
+        dxR = -s * (isRun ? 6.5 : 3.2);
+        syL = 1 - Math.max(0,  c) * (isRun ? 0.14 : 0.08);
+        syR = 1 - Math.max(0, -c) * (isRun ? 0.14 : 0.08);
       } else {
         const amp = isRun ? 0.40 : 0.27; // radians (~15.5° walk, ~23° run)
         angL =  s * amp;
@@ -862,6 +979,12 @@
         syR = 1 - Math.max(0, -s) * (isRun ? 0.15 : 0.09);
       }
       if (isRun) torsoLean = 0.13; // forward sprint lean
+      if (isCustomHero) {
+        const hd = currentHeroDef();
+        if (hd.dressSway || hd.wingSway || hd.tailSway || hd.capeSway) {
+          torsoLean += Math.sin(animTime * 1.1) * (hd.wingSway ? 0.055 : 0.035);
+        }
+      }
     } else if (isJump) {
       // Dynamic jump tuck & squash/stretch!
       const p = jumpProgress || 0.5;
@@ -962,8 +1085,8 @@
         angR = -s * amp;
         dxL = -s * 18;
         dxR =  s * 18;
-        liftL = Math.max(0, -c) * 10;
-        liftR = Math.max(0,  c) * 10;
+        liftL = Math.max(0,  c) * 10;
+        liftR = Math.max(0, -c) * 10;
       } else {
         const amp = 0.40;
         angL =  s * amp;
@@ -1517,7 +1640,7 @@
   }
 
   function startThrow() {
-    if (combat.dead || combat.throwCd > 0) return false;
+    if (!currentHeroDef().canCombat || combat.dead || combat.throwCd > 0) return false;
     let t = combatTarget();
     if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
     if (!t) return false;
@@ -1527,7 +1650,7 @@
   }
 
   function startMelee() {
-    if (combat.dead) return false;
+    if (!currentHeroDef().canCombat || combat.dead) return false;
     let t = combatTarget();
     if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
     if (!t) return false;
@@ -1671,8 +1794,9 @@
       if (dist < 2) { g.state = "idle"; return; }
       const step = speed * dt;
       g.angle = Math.atan2(dy, dx);
-      g.x += (dx / dist) * Math.min(step, dist);
-      g.y += (dy / dist) * Math.min(step, dist);
+      const nx = g.x + (dx / dist) * Math.min(step, dist);
+      const ny = g.y + (dy / dist) * Math.min(step, dist);
+      if (!isPointBlockedOnGround(nx, ny, 4)) { g.x = nx; g.y = ny; }
       g.state = "walk";
       g.animTime += dt * 8;
       return;
@@ -1686,8 +1810,11 @@
       g.x = p.x; g.y = p.y;
       g.chaseIdx++;
     } else {
-      g.x += (dx / dist) * step;
-      g.y += (dy / dist) * step;
+      const nx = g.x + (dx / dist) * step;
+      const ny = g.y + (dy / dist) * step;
+      if (!isPointBlockedOnGround(nx, ny, 4)) { g.x = nx; g.y = ny; }
+      else if (!isPointBlockedOnGround(nx, g.y, 4)) { g.x = nx; }
+      else if (!isPointBlockedOnGround(g.x, ny, 4)) { g.y = ny; }
     }
     g.state = "walk";
     g.animTime += dt * 8.2;
@@ -1748,13 +1875,15 @@
       }
       if (g.dying) {
         g.deathT += dt;
-        const dur = 1.7;
+        const isSkret = g.npcKind === "skret";
+        const maxIdx = isSkret ? 5 : 11;
+        const dur = isSkret ? 1.25 : 1.7;
         if (g.deathT >= dur) {
           g.dying = false;
           g.dead = true;
-          g.deathFrame = 11;
+          g.deathFrame = maxIdx;
         } else {
-          g.deathFrame = Math.min(11, Math.floor((g.deathT / dur) * 12));
+          g.deathFrame = Math.min(maxIdx, Math.floor((g.deathT / dur) * (maxIdx + 1)));
         }
       }
     }
@@ -1911,12 +2040,13 @@
   function drawCorpses() {
     for (const g of guards) {
       if (!g.dead && !g.dying) continue;
-      const idx = g.dead ? 11 : (g.deathFrame || 0);
-      const img = combatImgs["death_" + String(idx).padStart(2, "0")];
+      const isSkret = g.npcKind === "skret";
+      const maxIdx = isSkret ? 5 : 11;
+      const idx = g.dead ? maxIdx : (g.deathFrame || 0);
+      const bank = isSkret ? skretCombatImgs : combatImgs;
+      const img = bank["death_" + String(idx).padStart(2, "0")];
       const standH = g.heightWorld;
-      // scale from standing death frame height
-      const ref = combatImgs.death_00;
-      const scaleBase = ref ? standH / ref.height : 1;
+      const scaleBase = isSkret ? (standH / 216) : (combatImgs.death_00 ? standH / combatImgs.death_00.height : 1);
       ctx.save();
       ctx.fillStyle = "rgba(8,6,4,0.28)";
       ctx.beginPath();
@@ -1931,8 +2061,17 @@
   }
 
   function drawGuardCombat(g) {
-    const pose = g.pose || (g.combat ? "guard_ready" : null);
-    const img = pose ? combatImgs[pose] : null;
+    const isSkret = g.npcKind === "skret";
+    let pose = g.pose || (g.combat ? "guard_ready" : null);
+    let img = null;
+    if (pose) {
+      if (isSkret) {
+        const sp = pose.replace(/^guard_/, "skret_").replace("skret_spark", "skret_thrust");
+        img = skretCombatImgs[sp] || skretCombatImgs.skret_ready;
+      } else {
+        img = combatImgs[pose];
+      }
+    }
     ctx.save();
     ctx.fillStyle = "rgba(8, 6, 4, 0.42)";
     ctx.beginPath();
@@ -1950,7 +2089,7 @@
     }
     if (img) drawCombatSprite(img, g.x, g.y, g.heightWorld * (pose === "guard_cry" ? 1.02 : 1), facingLeft(g.angle));
     else drawArticulatedCharacter({
-      kind: "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
+      kind: isSkret ? "skret" : "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
       animTime: g.animTime, idleTime: 0, heightWorld: g.heightWorld, isHero: false,
     });
     if (g.hurtFlash > 0) {
@@ -2011,8 +2150,21 @@
       drawCombatSprite(combatImgs[combat.pose], hero.x, hero.y - hero.z, hero.heightWorld * 1.05, facingLeft(hero.angle));
       return;
     }
+    const hdef = currentHeroDef();
+    if (hdef.lanternGlow) {
+      ctx.save();
+      const pulse = 0.24 + 0.06 * Math.sin(hero.animTime * 2.2);
+      const grad = ctx.createRadialGradient(hero.x + 12, hero.y - 24, 2, hero.x + 12, hero.y - 24, 58);
+      grad.addColorStop(0, "rgba(255, 205, 95, " + pulse.toFixed(3) + ")");
+      grad.addColorStop(1, "rgba(255, 170, 50, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(hero.x + 12, hero.y - 24, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     drawArticulatedCharacter({
-      kind: "goblin", x: hero.x, y: hero.y, z: hero.z, angle: hero.angle, state: hero.state,
+      kind: currentHeroId, x: hero.x, y: hero.y, z: hero.z, angle: hero.angle, state: hero.state,
       animTime: hero.animTime, idleTime: hero.idleTime, heightWorld: hero.heightWorld, isHero: true,
       jumpProgress: hero.activeAction && hero.activeAction.type === "jump" ? hero.activeAction.t : 0.5,
     });
@@ -2154,8 +2306,24 @@
       } else {
         hero.vx = (dx / dist) * speed;
         hero.vy = (dy / dist) * speed;
-        hero.x += hero.vx * dt;
-        hero.y += hero.vy * dt;
+        const nx = hero.x + hero.vx * dt;
+        const ny = hero.y + hero.vy * dt;
+        if (act.type === "path" && isPointBlockedOnGround(nx, ny, 6)) {
+          if (!isPointBlockedOnGround(nx, hero.y, 6)) {
+            hero.x = nx;
+          } else if (!isPointBlockedOnGround(hero.x, ny, 6)) {
+            hero.y = ny;
+          } else {
+            hero.vx = 0; hero.vy = 0;
+            hero.path = [];
+            hero.activeAction = null;
+            advanceHeroQueue();
+            return;
+          }
+        } else {
+          hero.x = nx;
+          hero.y = ny;
+        }
       }
 
       hero.animTime += dt * (hero.state === "run" ? 13.5 : 8.5);
@@ -2217,6 +2385,25 @@
     if (dt > 0.001) fpsAvg = fpsAvg * 0.92 + (1 / (dt / timeScale)) * 0.08;
 
     updateHero(dt);
+    if (currentHeroDef().hasWolf) {
+      const wantX = hero.x - Math.cos(hero.angle) * 44 + Math.sin(hero.angle) * 18;
+      const wantY = hero.y - Math.sin(hero.angle) * 34 + 10;
+      const dx = wantX - wolfCompanion.x, dy = wantY - wolfCompanion.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 360) {
+        wolfCompanion.x = wantX; wolfCompanion.y = wantY;
+      } else if (dist > 10) {
+        const spd = Math.min(hero.runSpeed * 0.98, dist * 3.8 + 45);
+        wolfCompanion.x += (dx / dist) * Math.min(dist, spd * dt);
+        wolfCompanion.y += (dy / dist) * Math.min(dist, spd * dt);
+        wolfCompanion.angle = Math.atan2(dy, dx);
+        wolfCompanion.animTime += dt * (dist > 60 ? 12 : 8);
+        wolfCompanion.moving = true;
+      } else {
+        wolfCompanion.moving = false;
+        wolfCompanion.animTime += dt * 2.5;
+      }
+    }
     updateGuards(dt);
     updateCombat(dt);
     updateKing(dt);
@@ -2407,6 +2594,28 @@
       sortY: hero.y + (hero.z > 0 ? 12 : 0),
       draw: () => drawHeroCombat(),
     });
+    if (currentHeroDef().hasWolf && wolfImg && wolfImg.complete) {
+      drawList.push({
+        sortY: wolfCompanion.y,
+        draw: () => {
+          const w = wolfCompanion;
+          const bob = w.moving ? Math.abs(Math.sin(w.animTime)) * 5.0 : Math.sin(w.animTime) * 0.8;
+          const tilt = w.moving ? Math.sin(w.animTime) * 0.09 : 0;
+          const drawH = 54;
+          const drawW = drawH * (wolfImg.naturalWidth / Math.max(1, wolfImg.naturalHeight));
+          ctx.save();
+          ctx.fillStyle = "rgba(8,6,4,0.38)";
+          ctx.beginPath();
+          ctx.ellipse(w.x, w.y + 2, 22, 8.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.translate(w.x, w.y - bob);
+          if (Math.cos(w.angle) < 0) ctx.scale(-1, 1);
+          ctx.rotate(tilt);
+          ctx.drawImage(wolfImg, -drawW * 0.5, -drawH + 4, drawW, drawH);
+          ctx.restore();
+        },
+      });
+    }
 
     if (king && king.alpha > 0.01) {
       drawList.push({
@@ -2511,7 +2720,13 @@
     mouseWorld.x = w.x; mouseWorld.y = w.y; mouseWorld.inside = true;
     hoverKing = Boolean(king && king.alpha > 0.2 && Math.hypot(w.x - king.x, (w.y - king.y) + king.heightWorld * 0.45) < 46);
     const hit = findZoneAt(w.x, w.y);
-    if (hit && hit.kind === "jumpable") {
+    const hoverNpc = livingGuardAt(w.x, w.y);
+    if (hoverNpc) {
+      hoverHint.textContent = "⚔ " + hoverNpc.name;
+      hoverHint.classList.remove("hidden", "hint-climb");
+      hoverHint.style.left = e.clientX + "px";
+      hoverHint.style.top = e.clientY + "px";
+    } else if (hit && hit.kind === "jumpable") {
       hoverHint.textContent = "⤴ Vyskočit · " + hit.zone.name;
       hoverHint.classList.remove("hidden", "hint-climb");
       hoverHint.style.left = e.clientX + "px";
@@ -2756,10 +2971,16 @@
       loadRigParts("goblin_parts", Object.keys(rigMeta.goblin), goblinParts),
       loadRigParts("guard_parts", Object.keys(rigMeta.guard), guardParts),
       rigMeta.king ? loadRigParts("king_parts", Object.keys(rigMeta.king), kingParts) : Promise.resolve(),
+      rigMeta.skret ? loadRigParts("skret_parts", Object.keys(rigMeta.skret), skretParts) : Promise.resolve(),
     ]);
-    await Promise.all(COMBAT_FILES.map(async (name) => {
-      combatImgs[name] = await loadImage("assets/combat/" + name + ".webp");
-    }));
+    await Promise.all([
+      ...COMBAT_FILES.map(async (name) => {
+        combatImgs[name] = await loadImage("assets/combat/" + name + ".webp");
+      }),
+      ...SKRET_COMBAT_FILES.map(async (name) => {
+        skretCombatImgs[name] = await loadImage("assets/skret_combat/" + name + ".webp");
+      }),
+    ]);
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
     goblinExtras.climb = await Promise.all(Array.from({ length: 10 }, (_, i) => loadImage("assets/goblin_climb/climb_" + String(i).padStart(2, "0") + ".webp")));
@@ -2792,6 +3013,267 @@
     loadingOverlay.classList.add("fade-out");
     setTimeout(() => loadingOverlay.remove(), 500);
 
+
+  function updateMapPickerUi() {
+    const cfg = MAPS[currentMapId];
+    if (currentMapLabelEl) currentMapLabelEl.textContent = cfg.title;
+    if (districtLabelEl) districtLabelEl.textContent = cfg.bannerLabel;
+    if (minimapTitleEl) minimapTitleEl.textContent = cfg.minimapTitle;
+    document.querySelectorAll(".map-card").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.map === currentMapId);
+    });
+  }
+
+  async function switchMap(mapId) {
+    if (!MAPS[mapId]) return false;
+    currentMapId = mapId;
+    const cfg = MAPS[mapId];
+    const [metaRes, zonesRes, mini] = await Promise.all([
+      fetch(cfg.metaUrl).then((r) => r.json()),
+      fetch(cfg.zonesUrl).then((r) => r.json()),
+      loadImage(cfg.minimapUrl),
+    ]);
+    meta = metaRes;
+    zones = zonesRes;
+    minimapImg = mini;
+    tileCache.clear();
+
+    baseWalkGrid = new Uint8Array(meta.navW * meta.navH);
+    for (let y = 0; y < meta.navH; y++) {
+      const row = meta.walkable[y];
+      for (let x = 0; x < meta.navW; x++) {
+        baseWalkGrid[y * meta.navW + x] = row.charCodeAt(x) === 49 ? 1 : 0;
+      }
+    }
+    rasterizeZonesIntoGroundGrid();
+
+    // Reset combat & hero onto new map start
+    combat.hp = combat.maxHp;
+    combat.dead = false;
+    combat.intent = null;
+    combat.targetId = null;
+    combat.throwCd = 0;
+    combat.meleeCd = 0;
+    combat.pose = null;
+    combat.knives.length = 0;
+    combat.fx.length = 0;
+    combat.combo = 0;
+    combat.hurtT = 0;
+    const ov = document.getElementById("fallenOverlay");
+    if (ov) ov.classList.add("hidden");
+
+    initGuards();
+    if (cfg.hasKing && zones.king) initKing();
+    else king = null;
+
+    hero.x = meta.start.x;
+    hero.y = meta.start.y;
+    hero.z = 0;
+    hero.onZone = null;
+    hero.state = "idle";
+    hero.path = [];
+    hero.actionQueue = [];
+    hero.activeAction = null;
+    hero.districtId = "";
+    camera.follow = true;
+    camera.x = hero.x;
+    camera.y = hero.y;
+    resizeCanvas();
+    clampCamera();
+    updateDistrict();
+    updateGoblinHpBar();
+    updateHeroStateHud();
+    updateMapPickerUi();
+
+    // Preload visible tiles
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const halfW = (vw * 0.5) / camera.zoom, halfH = (vh * 0.5) / camera.zoom;
+    const minC = clamp(Math.floor((camera.x - halfW) / meta.tileSize), 0, meta.tileCols - 1);
+    const maxC = clamp(Math.floor((camera.x + halfW) / meta.tileSize), 0, meta.tileCols - 1);
+    const minR = clamp(Math.floor((camera.y - halfH) / meta.tileSize), 0, meta.tileRows - 1);
+    const maxR = clamp(Math.floor((camera.y + halfH) / meta.tileSize), 0, meta.tileRows - 1);
+    const jobs = [];
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        const entry = getTile(c, r);
+        if (!entry.loaded) {
+          jobs.push(new Promise((res) => {
+            entry.img.addEventListener("load", res, { once: true });
+            entry.img.addEventListener("error", res, { once: true });
+          }));
+        }
+      }
+    }
+    await Promise.race([Promise.all(jobs), new Promise((res) => setTimeout(res, 2200))]);
+    if (mapPickerOverlay) mapPickerOverlay.classList.add("hidden");
+    return true;
+  }
+
+  if (btnMapPicker && mapPickerOverlay) {
+    btnMapPicker.addEventListener("click", (e) => {
+      e.stopPropagation();
+      mapPickerOverlay.classList.toggle("hidden");
+    });
+  }
+  if (btnCloseMapPicker && mapPickerOverlay) {
+    btnCloseMapPicker.addEventListener("click", () => mapPickerOverlay.classList.add("hidden"));
+  }
+  if (mapPickerOverlay) {
+    mapPickerOverlay.addEventListener("click", (e) => {
+      if (e.target === mapPickerOverlay) mapPickerOverlay.classList.add("hidden");
+    });
+  }
+  document.querySelectorAll(".map-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.map;
+      if (id && id !== currentMapId) switchMap(id);
+      else if (mapPickerOverlay) mapPickerOverlay.classList.add("hidden");
+    });
+  });
+  updateMapPickerUi();
+
+  async function loadHeroParts(hid) {
+    if (hid === "goblin" || heroRosterParts[hid]) return;
+    const poses = rigMeta && rigMeta.heroes && rigMeta.heroes[hid] ? Object.keys(rigMeta.heroes[hid]) : [];
+    heroRosterParts[hid] = {};
+    await Promise.all(poses.map(async (pose) => {
+      const base = "assets/heroes/parts/" + hid + "_" + pose;
+      const [torso, legL, legR] = await Promise.all([
+        loadImage(base + "_torso.webp"),
+        loadImage(base + "_legL.webp"),
+        loadImage(base + "_legR.webp"),
+      ]);
+      heroRosterParts[hid][pose] = { torso, legL, legR };
+    }));
+    if (hid === "dwarf" && !wolfImg) {
+      wolfImg = await loadImage("assets/heroes/parts/wolf_side.webp");
+    }
+  }
+
+  async function selectPlayableHero(hid) {
+    const def = HERO_CATALOG.find((h) => h.id === hid);
+    if (!def) return false;
+    await loadHeroParts(hid);
+    currentHeroId = hid;
+    hero.heightWorld = def.height;
+    if (!def.canTraverse && (hero.z > 0 || hero.onZone)) {
+      hero.z = 0; hero.onZone = null;
+      hero.x = meta.start.x; hero.y = meta.start.y;
+    }
+    if (!def.canCombat) {
+      cancelCombatIntent();
+      selectGuard(null);
+    }
+    if (def.hasWolf) {
+      wolfCompanion.x = hero.x - 42;
+      wolfCompanion.y = hero.y + 12;
+      wolfCompanion.angle = hero.angle;
+    }
+    const pImg = document.getElementById("heroPortraitImg");
+    const tEl = document.getElementById("heroTitleEl");
+    const sEl = document.getElementById("heroSubEl");
+    const cLbl = document.getElementById("currentHeroLabel");
+    const dock = document.getElementById("combatDock");
+    const hpEl = document.querySelector(".goblin-hp");
+    if (pImg) pImg.src = def.portrait;
+    if (tEl) tEl.textContent = def.name;
+    if (sEl) sEl.textContent = def.sub;
+    if (cLbl) cLbl.textContent = def.name;
+    if (dock) dock.classList.toggle("hidden-for-hero", !def.canCombat);
+    if (hpEl) hpEl.classList.toggle("hidden-for-hero", !def.canCombat);
+    const ov = document.getElementById("heroPickerOverlay");
+    if (ov) ov.classList.add("hidden");
+    return true;
+  }
+
+  function initHeroCarousel() {
+    const overlay = document.getElementById("heroPickerOverlay");
+    const track = document.getElementById("heroCarouselTrack");
+    const nameEl = document.getElementById("carouselHeroName");
+    const descEl = document.getElementById("carouselHeroDesc");
+    const btnOpen = document.getElementById("btnHeroPicker");
+    const btnClose = document.getElementById("btnCloseHeroPicker");
+    const btnPrev = document.getElementById("btnHeroPrev");
+    const btnNext = document.getElementById("btnHeroNext");
+    const btnConfirm = document.getElementById("btnConfirmHero");
+    const heroCard = document.getElementById("heroHud");
+    if (!track) return;
+    track.innerHTML = "";
+    const items = HERO_CATALOG.map((h, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "carousel-item";
+      b.dataset.hero = h.id;
+      b.title = h.name;
+      b.innerHTML = '<img src="' + h.portrait + '" alt="' + h.name + '" />';
+      b.addEventListener("click", () => {
+        if (idx === carouselIdx) selectPlayableHero(h.id);
+        else { carouselIdx = idx; layoutCarousel(); }
+      });
+      track.appendChild(b);
+      return b;
+    });
+    function layoutCarousel() {
+      const N = HERO_CATALOG.length;
+      items.forEach((el, i) => {
+        let d = i - carouselIdx;
+        if (d > N / 2) d -= N;
+        if (d < -N / 2) d += N;
+        const absD = Math.abs(d);
+        const visible = absD <= 3;
+        const x = d * 124;
+        const scale = absD === 0 ? 1.28 : absD === 1 ? 0.86 : absD === 2 ? 0.68 : 0.54;
+        const opacity = absD === 0 ? 1 : absD === 1 ? 0.82 : absD === 2 ? 0.52 : 0.22;
+        el.style.transform = "translate3d(" + x + "px, 0, 0) scale(" + scale + ")";
+        el.style.opacity = visible ? String(opacity) : "0";
+        el.style.pointerEvents = visible ? "auto" : "none";
+        el.style.zIndex = String(20 - absD);
+        el.classList.toggle("is-center", absD === 0);
+      });
+      const cur = HERO_CATALOG[carouselIdx];
+      if (nameEl) nameEl.textContent = cur.name;
+      if (descEl) descEl.textContent = cur.sub;
+    }
+    function stepCarousel(delta) {
+      carouselIdx = (carouselIdx + delta + HERO_CATALOG.length) % HERO_CATALOG.length;
+      layoutCarousel();
+    }
+    let dragX = null;
+    track.addEventListener("pointerdown", (e) => { dragX = e.clientX; });
+    track.addEventListener("pointerup", (e) => {
+      if (dragX === null) return;
+      const dx = e.clientX - dragX;
+      dragX = null;
+      if (Math.abs(dx) > 36) stepCarousel(dx < 0 ? 1 : -1);
+    });
+    if (btnPrev) btnPrev.addEventListener("click", () => stepCarousel(-1));
+    if (btnNext) btnNext.addEventListener("click", () => stepCarousel(1));
+    if (btnConfirm) btnConfirm.addEventListener("click", () => selectPlayableHero(HERO_CATALOG[carouselIdx].id));
+    function openPicker() {
+      carouselIdx = Math.max(0, HERO_CATALOG.findIndex((h) => h.id === currentHeroId));
+      layoutCarousel();
+      if (overlay) overlay.classList.remove("hidden");
+    }
+    if (btnOpen) btnOpen.addEventListener("click", (e) => { e.stopPropagation(); openPicker(); });
+    if (heroCard) heroCard.addEventListener("click", () => openPicker());
+    if (btnClose) btnClose.addEventListener("click", () => overlay && overlay.classList.add("hidden"));
+    if (overlay) overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.add("hidden"); });
+    window.addEventListener("keydown", (e) => {
+      if (!overlay || overlay.classList.contains("hidden")) return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); stepCarousel(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepCarousel(1); }
+      else if (e.key === "Enter") { e.preventDefault(); selectPlayableHero(HERO_CATALOG[carouselIdx].id); }
+      else if (e.key === "Escape") { overlay.classList.add("hidden"); }
+    });
+    layoutCarousel();
+    window.__OPEN_HERO_PICKER__ = openPicker;
+  }
+  initHeroCarousel();
+    const urlMap = new URLSearchParams(window.location.search).get("map");
+    if (urlMap && MAPS[urlMap] && urlMap !== currentMapId) {
+      await switchMap(urlMap);
+    }
+
     window.__TELGARION__ = {
       getState: () => ({
         hero: {
@@ -2817,6 +3299,7 @@
           jumpable: zones.jumpable.length,
           climbable: zones.climbable.length,
         },
+        mapId: currentMapId,
         debugZones,
         fps: Math.round(fpsAvg),
         tilesLoaded: Array.from(tileCache.values()).filter((t) => t.loaded).length,
@@ -2834,6 +3317,21 @@
       melee: () => startMelee(),
       respawn: () => resetCombatWorld(),
       placeHero: (x, y) => { hero.x = x; hero.y = y; hero.z = 0; hero.onZone = null; hero.path = []; hero.activeAction = null; hero.actionQueue = []; hero.state = "idle"; },
+      switchMap: (id) => switchMap(id),
+      selectHero: (id) => selectPlayableHero(id),
+      openHeroPicker: () => { if (window.__OPEN_HERO_PICKER__) window.__OPEN_HERO_PICKER__(); },
+      getHeroes: () => HERO_CATALOG.map((h) => ({ id: h.id, name: h.name, canCombat: h.canCombat, height: h.height })),
+      getCurrentHero: () => currentHeroId,
+      isPointBlocked: (x, y) => isPointBlockedOnGround(x, y, 4),
+      getFacing: (kind, angle, state = "walk") => {
+        const p = choosePose(kind, angle, state);
+        // Sprite visual horizontal facing: +1 = faces right (+X), -1 = faces left (-X), 0 = front/back
+        let baseDir = 0;
+        if (p.pose === "stand_right" || p.pose === "stand_fr" || p.pose === "run_right") baseDir = 1;
+        else if (p.pose === "stand_left") baseDir = -1;
+        const visualDir = p.flipX ? -baseDir : baseDir;
+        return { pose: p.pose, flipX: p.flipX, visualDir };
+      },
       getCombat: () => ({
         hp: combat.hp, dead: combat.dead, intent: combat.intent, targetId: combat.targetId,
         throwCd: combat.throwCd, combo: combat.combo, blocks: combat.blocks,

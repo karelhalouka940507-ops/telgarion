@@ -1,0 +1,1082 @@
+{
+  "version": 5,
+  "npcKind": "skret",
+  "npcLabel": "Skřetí strážce",
+  "blocked": [
+    {
+      "id": "hill_watchtower",
+      "name": "Hradní hláska",
+      "poly": [
+        [
+          220,
+          320
+        ],
+        [
+          380,
+          320
+        ],
+        [
+          380,
+          620
+        ],
+        [
+          220,
+          620
+        ]
+      ]
+    },
+    {
+      "id": "hill_castle_keep",
+      "name": "Hrad na návrší",
+      "poly": [
+        [
+          450,
+          180
+        ],
+        [
+          1050,
+          180
+        ],
+        [
+          1050,
+          500
+        ],
+        [
+          450,
+          500
+        ]
+      ]
+    },
+    {
+      "id": "hill_round_tower",
+      "name": "Kruhová bašta",
+      "poly": [
+        [
+          1080,
+          260
+        ],
+        [
+          1390,
+          260
+        ],
+        [
+          1390,
+          560
+        ],
+        [
+          1080,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "blue_dome_temple",
+      "name": "Chrám s modrou kupolí",
+      "poly": [
+        [
+          860,
+          520
+        ],
+        [
+          1230,
+          520
+        ],
+        [
+          1230,
+          880
+        ],
+        [
+          860,
+          880
+        ]
+      ]
+    },
+    {
+      "id": "sun_temple_main",
+      "name": "Chrám Slunce – svatyně",
+      "poly": [
+        [
+          1580,
+          150
+        ],
+        [
+          2260,
+          150
+        ],
+        [
+          2260,
+          540
+        ],
+        [
+          1580,
+          540
+        ]
+      ]
+    },
+    {
+      "id": "sun_temple_west_pool",
+      "name": "Západní bazén se sochou",
+      "poly": [
+        [
+          1430,
+          480
+        ],
+        [
+          1690,
+          480
+        ],
+        [
+          1690,
+          690
+        ],
+        [
+          1430,
+          690
+        ]
+      ]
+    },
+    {
+      "id": "sun_temple_east_pool",
+      "name": "Východní bazén se sochou",
+      "poly": [
+        [
+          2000,
+          540
+        ],
+        [
+          2250,
+          540
+        ],
+        [
+          2250,
+          760
+        ],
+        [
+          2000,
+          760
+        ]
+      ]
+    },
+    {
+      "id": "barracks_main_hall",
+      "name": "Kasárna – hlavní budova",
+      "poly": [
+        [
+          2520,
+          200
+        ],
+        [
+          3220,
+          200
+        ],
+        [
+          3220,
+          560
+        ],
+        [
+          2520,
+          560
+        ]
+      ]
+    },
+    {
+      "id": "barracks_east_tower",
+      "name": "Východní věž kasáren",
+      "poly": [
+        [
+          3120,
+          470
+        ],
+        [
+          3360,
+          470
+        ],
+        [
+          3360,
+          780
+        ],
+        [
+          3120,
+          780
+        ]
+      ]
+    },
+    {
+      "id": "harbor_golden_gate",
+      "name": "Přístavní svatyně",
+      "poly": [
+        [
+          260,
+          960
+        ],
+        [
+          520,
+          960
+        ],
+        [
+          520,
+          1290
+        ],
+        [
+          260,
+          1290
+        ]
+      ]
+    },
+    {
+      "id": "harbor_warehouse",
+      "name": "Přístavní sklad",
+      "poly": [
+        [
+          940,
+          1140
+        ],
+        [
+          1230,
+          1140
+        ],
+        [
+          1230,
+          1360
+        ],
+        [
+          940,
+          1360
+        ]
+      ]
+    },
+    {
+      "id": "harbor_lighthouse",
+      "name": "Přístavní maják",
+      "poly": [
+        [
+          300,
+          1440
+        ],
+        [
+          500,
+          1440
+        ],
+        [
+          500,
+          1730
+        ],
+        [
+          300,
+          1730
+        ]
+      ]
+    },
+    {
+      "id": "harbor_north_houses",
+      "name": "Přístavní domy",
+      "poly": [
+        [
+          540,
+          980
+        ],
+        [
+          940,
+          980
+        ],
+        [
+          940,
+          1190
+        ],
+        [
+          540,
+          1190
+        ]
+      ]
+    },
+    {
+      "id": "market_gate_tower",
+      "name": "Brána tržiště",
+      "poly": [
+        [
+          1740,
+          820
+        ],
+        [
+          1930,
+          820
+        ],
+        [
+          1930,
+          1080
+        ],
+        [
+          1740,
+          1080
+        ]
+      ]
+    },
+    {
+      "id": "crab_plaza_south_houses",
+      "name": "Domy u Mořských hradeb",
+      "poly": [
+        [
+          1420,
+          1360
+        ],
+        [
+          1780,
+          1360
+        ],
+        [
+          1780,
+          1590
+        ],
+        [
+          1420,
+          1590
+        ]
+      ]
+    },
+    {
+      "id": "palm_block_nw",
+      "name": "Palmová čtvrť – sever",
+      "poly": [
+        [
+          2690,
+          920
+        ],
+        [
+          3020,
+          920
+        ],
+        [
+          3020,
+          1220
+        ],
+        [
+          2690,
+          1220
+        ]
+      ]
+    },
+    {
+      "id": "palm_block_ne",
+      "name": "Palmová čtvrť – východ",
+      "poly": [
+        [
+          3120,
+          1040
+        ],
+        [
+          3410,
+          1040
+        ],
+        [
+          3410,
+          1370
+        ],
+        [
+          3120,
+          1370
+        ]
+      ]
+    },
+    {
+      "id": "palm_block_sw",
+      "name": "Palmová čtvrť – střed",
+      "poly": [
+        [
+          2640,
+          1240
+        ],
+        [
+          2950,
+          1240
+        ],
+        [
+          2950,
+          1490
+        ],
+        [
+          2640,
+          1490
+        ]
+      ]
+    },
+    {
+      "id": "palm_block_se",
+      "name": "Palmová čtvrť – jih",
+      "poly": [
+        [
+          3100,
+          1360
+        ],
+        [
+          3400,
+          1360
+        ],
+        [
+          3400,
+          1620
+        ],
+        [
+          3100,
+          1620
+        ]
+      ]
+    },
+    {
+      "id": "seawall_inner_houses",
+      "name": "Domy za mořskou hradbou",
+      "poly": [
+        [
+          1860,
+          1450
+        ],
+        [
+          2280,
+          1450
+        ],
+        [
+          2280,
+          1740
+        ],
+        [
+          1860,
+          1740
+        ]
+      ]
+    }
+  ],
+  "jumpable": [
+    {
+      "id": "krabi_kasna",
+      "name": "Krabí kašna",
+      "height": 28,
+      "poly": [
+        [
+          1830,
+          1010
+        ],
+        [
+          2180,
+          1010
+        ],
+        [
+          2180,
+          1250
+        ],
+        [
+          1830,
+          1250
+        ]
+      ]
+    },
+    {
+      "id": "lvi_kasna",
+      "name": "Lví kašna",
+      "height": 26,
+      "poly": [
+        [
+          1250,
+          860
+        ],
+        [
+          1480,
+          860
+        ],
+        [
+          1480,
+          1030
+        ],
+        [
+          1250,
+          1030
+        ]
+      ]
+    },
+    {
+      "id": "stanky_trh_zapad",
+      "name": "Tržní stánky (západ)",
+      "height": 24,
+      "poly": [
+        [
+          980,
+          960
+        ],
+        [
+          1230,
+          960
+        ],
+        [
+          1230,
+          1130
+        ],
+        [
+          980,
+          1130
+        ]
+      ]
+    },
+    {
+      "id": "stanky_trh_jih",
+      "name": "Tržní stánek (jih)",
+      "height": 22,
+      "poly": [
+        [
+          1400,
+          1070
+        ],
+        [
+          1590,
+          1070
+        ],
+        [
+          1590,
+          1190
+        ],
+        [
+          1400,
+          1190
+        ]
+      ]
+    },
+    {
+      "id": "stanky_trh_sever",
+      "name": "Tržní stánek u chrámu",
+      "height": 22,
+      "poly": [
+        [
+          1580,
+          840
+        ],
+        [
+          1740,
+          840
+        ],
+        [
+          1740,
+          980
+        ],
+        [
+          1580,
+          980
+        ]
+      ]
+    },
+    {
+      "id": "stanky_podhradi",
+      "name": "Stánky v podhradí",
+      "height": 22,
+      "poly": [
+        [
+          470,
+          790
+        ],
+        [
+          720,
+          790
+        ],
+        [
+          720,
+          940
+        ],
+        [
+          470,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "pristavni_bedny",
+      "name": "Přístavní bedny a molo",
+      "height": 20,
+      "poly": [
+        [
+          580,
+          1280
+        ],
+        [
+          830,
+          1280
+        ],
+        [
+          830,
+          1440
+        ],
+        [
+          580,
+          1440
+        ]
+      ]
+    },
+    {
+      "id": "cvicne_figuriny",
+      "name": "Cvičné figuríny",
+      "height": 22,
+      "poly": [
+        [
+          2760,
+          620
+        ],
+        [
+          3060,
+          620
+        ],
+        [
+          3060,
+          790
+        ],
+        [
+          2760,
+          790
+        ]
+      ]
+    }
+  ],
+  "climbable": [
+    {
+      "id": "morske_hradby_zapad",
+      "name": "Mořské hradby (západ)",
+      "height": 56,
+      "poly": [
+        [
+          1280,
+          1590
+        ],
+        [
+          1680,
+          1590
+        ],
+        [
+          1680,
+          2020
+        ],
+        [
+          1280,
+          2020
+        ]
+      ]
+    },
+    {
+      "id": "morske_hradby_vychod",
+      "name": "Mořské hradby (východ)",
+      "height": 56,
+      "poly": [
+        [
+          1690,
+          1730
+        ],
+        [
+          2180,
+          1730
+        ],
+        [
+          2180,
+          2000
+        ],
+        [
+          1690,
+          2000
+        ]
+      ]
+    },
+    {
+      "id": "poustni_hradba",
+      "name": "Hradba u Pouštní brány",
+      "height": 54,
+      "poly": [
+        [
+          2600,
+          1480
+        ],
+        [
+          3080,
+          1480
+        ],
+        [
+          3080,
+          1760
+        ],
+        [
+          2600,
+          1760
+        ]
+      ]
+    },
+    {
+      "id": "hradba_kasaren",
+      "name": "Hradba Slunečních kasáren",
+      "height": 54,
+      "poly": [
+        [
+          2450,
+          560
+        ],
+        [
+          2740,
+          560
+        ],
+        [
+          2740,
+          860
+        ],
+        [
+          2450,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "hradba_podhradi",
+      "name": "Hradba pod hradem",
+      "height": 50,
+      "poly": [
+        [
+          660,
+          640
+        ],
+        [
+          850,
+          640
+        ],
+        [
+          850,
+          860
+        ],
+        [
+          660,
+          860
+        ]
+      ]
+    }
+  ],
+  "guards": [
+    {
+      "id": "skret_p1a",
+      "name": "Skřetí strážce",
+      "pair": "crab_plaza",
+      "loop": false,
+      "speed": 74,
+      "pause": 1.4,
+      "waypoints": [
+        [
+          1740,
+          1280
+        ],
+        [
+          2260,
+          1280
+        ],
+        [
+          2380,
+          1080
+        ]
+      ]
+    },
+    {
+      "id": "skret_p1b",
+      "name": "Skřetí strážce",
+      "pair": "crab_plaza",
+      "loop": false,
+      "speed": 74,
+      "pause": 1.4,
+      "waypoints": [
+        [
+          1740,
+          1320
+        ],
+        [
+          2260,
+          1320
+        ],
+        [
+          2420,
+          1110
+        ]
+      ]
+    },
+    {
+      "id": "skret_p2a",
+      "name": "Skřetí strážce",
+      "pair": "sun_temple",
+      "loop": false,
+      "speed": 70,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          1720,
+          740
+        ],
+        [
+          2020,
+          880
+        ],
+        [
+          2340,
+          940
+        ]
+      ]
+    },
+    {
+      "id": "skret_p2b",
+      "name": "Skřetí strážce",
+      "pair": "sun_temple",
+      "loop": false,
+      "speed": 70,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          1750,
+          775
+        ],
+        [
+          2050,
+          915
+        ],
+        [
+          2370,
+          975
+        ]
+      ]
+    },
+    {
+      "id": "skret_p3a",
+      "name": "Skřetí strážce",
+      "pair": "market",
+      "loop": false,
+      "speed": 72,
+      "pause": 1.5,
+      "waypoints": [
+        [
+          1160,
+          920
+        ],
+        [
+          1380,
+          770
+        ],
+        [
+          1540,
+          810
+        ]
+      ]
+    },
+    {
+      "id": "skret_p3b",
+      "name": "Skřetí strážce",
+      "pair": "market",
+      "loop": false,
+      "speed": 72,
+      "pause": 1.5,
+      "waypoints": [
+        [
+          1195,
+          950
+        ],
+        [
+          1410,
+          805
+        ],
+        [
+          1560,
+          845
+        ]
+      ]
+    },
+    {
+      "id": "skret_p4a",
+      "name": "Skřetí strážce",
+      "pair": "desert_gate",
+      "loop": false,
+      "speed": 68,
+      "pause": 1.6,
+      "waypoints": [
+        [
+          2450,
+          1980
+        ],
+        [
+          2790,
+          1790
+        ],
+        [
+          2990,
+          1970
+        ]
+      ]
+    },
+    {
+      "id": "skret_p4b",
+      "name": "Skřetí strážce",
+      "pair": "desert_gate",
+      "loop": false,
+      "speed": 68,
+      "pause": 1.6,
+      "waypoints": [
+        [
+          2490,
+          2010
+        ],
+        [
+          2830,
+          1820
+        ],
+        [
+          3030,
+          2000
+        ]
+      ]
+    },
+    {
+      "id": "skret_s1",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 72,
+      "pause": 1.6,
+      "waypoints": [
+        [
+          400,
+          730
+        ],
+        [
+          640,
+          590
+        ],
+        [
+          820,
+          510
+        ]
+      ]
+    },
+    {
+      "id": "skret_s2",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 75,
+      "pause": 1.4,
+      "waypoints": [
+        [
+          540,
+          1220
+        ],
+        [
+          870,
+          1240
+        ],
+        [
+          920,
+          1380
+        ]
+      ]
+    },
+    {
+      "id": "skret_s3",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 70,
+      "pause": 1.7,
+      "waypoints": [
+        [
+          1440,
+          1280
+        ],
+        [
+          1780,
+          1300
+        ],
+        [
+          1900,
+          1390
+        ]
+      ]
+    },
+    {
+      "id": "skret_s4",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 76,
+      "pause": 1.3,
+      "waypoints": [
+        [
+          2420,
+          920
+        ],
+        [
+          2620,
+          1180
+        ],
+        [
+          2500,
+          1460
+        ]
+      ]
+    },
+    {
+      "id": "skret_s5",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 72,
+      "pause": 1.5,
+      "waypoints": [
+        [
+          2320,
+          820
+        ],
+        [
+          2580,
+          910
+        ],
+        [
+          2820,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "skret_s6",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 74,
+      "pause": 1.5,
+      "waypoints": [
+        [
+          2980,
+          1340
+        ],
+        [
+          3060,
+          1180
+        ],
+        [
+          3070,
+          950
+        ]
+      ]
+    },
+    {
+      "id": "skret_s7",
+      "name": "Skřetí strážce",
+      "pair": null,
+      "loop": false,
+      "speed": 68,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          1300,
+          1190
+        ],
+        [
+          1640,
+          1230
+        ],
+        [
+          1810,
+          1140
+        ]
+      ]
+    }
+  ]
+}
