@@ -34,7 +34,7 @@
   const goblinParts = {}; // pose -> { torso, legL, legR }
   const guardParts = {};  // pose -> { torso, legL, legR }
   const kingParts = {};   // pose -> { torso, legL, legR }
-  const goblinExtras = {}; // sneak_front, idle_crossed
+  const goblinExtras = { climb: [] }; // sneak_front, idle_crossed, climb cycle
 
   const camera = {
     x: 2000,
@@ -779,17 +779,23 @@
 
     // Special Goblin poses: Climb / Jump / Long-Idle Crossed Arms
     if (kind === "goblin" && state === "climb") {
-      const img = goblinExtras.sneak_front;
-      if (img && img.complete) {
-        const drawH = heightWorld;
-        const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-        // Alternating hand-over-hand climb bob & slight side reach
-        const s = Math.sin(animTime * 2.1);
-        const bob = Math.abs(s) * 4.5;
-        ctx.translate(x + s * 3.5, y - z - bob);
-        ctx.rotate(s * 0.08);
-        ctx.scale(1, 0.96 + Math.abs(s) * 0.06);
-        ctx.drawImage(img, -drawW * 0.5, -drawH + 6, drawW, drawH);
+      const frames = goblinExtras.climb || [];
+      const n = frames.length;
+      let img = null;
+      if (n) {
+        const dir = (hero.activeAction && hero.activeAction.type === "climb" && hero.activeAction.toZ < hero.activeAction.fromZ) ? -1 : 1;
+        let fi = Math.floor(animTime * 1.55) % n;
+        if (fi < 0) fi += n;
+        if (dir < 0) fi = (n - 1 - fi) % n;
+        img = frames[fi];
+      }
+      if (img && img.complete && img.naturalHeight) {
+        // Same world scale as the standing Goblin sprite (source art normalized to 192 px).
+        const scale = heightWorld / 192;
+        const drawW = img.naturalWidth * scale;
+        const drawH = img.naturalHeight * scale;
+        ctx.translate(x, y - z);
+        ctx.drawImage(img, -drawW * 0.5, -drawH + 4, drawW, drawH);
       }
       ctx.restore();
       return;
@@ -2756,6 +2762,7 @@
     }));
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
+    goblinExtras.climb = await Promise.all(Array.from({ length: 10 }, (_, i) => loadImage("assets/goblin_climb/climb_" + String(i).padStart(2, "0") + ".webp")));
     goblinExtras.idle_crossed = crossedImg;
 
     loadingFill.style.width = "82%";
