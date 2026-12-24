@@ -496,3 +496,150 @@ html, body, #app {
   .zoom-bar { padding: 4px 6px; gap: 2px; }
   .zoom-label { min-width: 38px; font-size: 11.5px; }
 }
+
+/* v4 combat */
+.goblin-hp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+.goblin-hp-track {
+  width: 92px;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(20, 10, 8, 0.7);
+  border: 1px solid rgba(214, 173, 96, 0.45);
+  overflow: hidden;
+}
+.goblin-hp-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #8f1d1d, #e24b3b 55%, #f0a15a);
+  transition: width 0.15s ease;
+}
+#goblinHpText {
+  font-size: 11px;
+  color: var(--gold-bright, #f2cf83);
+  min-width: 32px;
+}
+.hero-card.hit-flash {
+  animation: hitflash 0.35s ease;
+}
+@keyframes hitflash {
+  0% { box-shadow: 0 0 0 0 rgba(220, 40, 40, 0.0); filter: none; }
+  30% { box-shadow: 0 0 0 3px rgba(220, 50, 40, 0.85); filter: brightness(1.35) saturate(1.4); }
+  100% { box-shadow: none; filter: none; }
+}
+.state-fight { color: #ffb4a2; }
+.state-throw { color: #f2cf83; }
+.state-hurt { color: #ff6b6b; }
+
+.combat-dock {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 196px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 20;
+  align-items: center;
+}
+.combat-btn {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 3px solid #d6ad60;
+  background:
+    radial-gradient(circle at 35% 30%, #6a4a2c 0%, #3a2818 48%, #24180f 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 230, 170, 0.35),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  color: #f6e7c1;
+}
+.combat-btn svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+  margin: 6px auto 0;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6));
+}
+.combat-label {
+  display: block;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-top: 1px;
+  color: #f2cf83;
+}
+.combat-btn:hover { filter: brightness(1.08); }
+.combat-btn:active { transform: scale(0.96); }
+.combat-cd {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(rgba(8, 6, 4, 0.62) calc(var(--cd, 0) * 360deg), transparent 0);
+  pointer-events: none;
+}
+.fallen-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 6, 5, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+}
+.fallen-overlay.hidden { display: none; }
+.fallen-card {
+  background: linear-gradient(180deg, #3a2a1c, #24180f);
+  border: 2px solid #d6ad60;
+  border-radius: 14px;
+  padding: 22px 28px;
+  text-align: center;
+  color: #f6e7c1;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+}
+.fallen-card h2 {
+  margin: 0 0 6px;
+  font-family: "Cinzel", Georgia, serif;
+  color: #f2cf83;
+}
+.fallen-card p { margin: 0 0 14px; }
+#btnRespawn {
+  font-family: "Cinzel", Georgia, serif;
+  background: linear-gradient(180deg, #d6ad60, #a67c32);
+  color: #24180f;
+  border: 1px solid #f2cf83;
+  border-radius: 999px;
+  padding: 8px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .combat-dock {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 132px);
+    gap: 10px;
+  }
+  .combat-btn { width: 62px; height: 62px; }
+  .goblin-hp-track { width: 64px; }
+}
+@media (max-height: 450px) {
+  .combat-dock {
+    top: auto;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 128px);
+    right: max(8px, env(safe-area-inset-right));
+    transform: none;
+    gap: 8px;
+  }
+  .combat-btn { width: 54px; height: 54px; }
+  .combat-btn svg { width: 30px; height: 30px; margin-top: 4px; }
+  .combat-label { font-size: 7px; }
+}

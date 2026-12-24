@@ -634,12 +634,29 @@
         pauseTimer: 0,
         animTime: (idx % 2) * 0.45, // slight natural step offset in marching pairs
         heightWorld: 104,
+        hp: 5,
+        maxHp: 5,
+        dead: false,
+        dying: false,
+        deathT: 0,
+        deathFrame: 0,
+        combat: false,
+        blockT: 0,
+        atkCd: 0.6 + (idx % 3) * 0.2,
+        alertT: 0,
+        pose: null,
+        poseT: 0,
+        combo: 0,
+        comboT: 0,
+        incoming: 0,
+        hurtFlash: 0,
       });
     });
   }
 
   function updateGuards(dt) {
     for (const g of guards) {
+      if (g.dead || g.dying || g.combat) continue;
       if (g.state === "idle") {
         g.pauseTimer -= dt;
         g.animTime += dt * 2.0;
@@ -1392,6 +1409,704 @@
     }
   }
 
+
+  // ===== v4 COMBAT =====
+  const combatImgs = {};
+  const COMBAT_FILES = [
+    "gob_crouch","gob_leap","gob_throw","gob_stance","gob_spin","gob_dash","gob_sweep","gob_taunt","gob_stab",
+    "guard_idle","guard_ready","guard_lunge","guard_overhead","guard_block","guard_spark","guard_charge",
+    "guard_side","guard_high","guard_planted","guard_thrust","guard_cry",
+    "death_00","death_01","death_02","death_03","death_04","death_05","death_06","death_07","death_08","death_09","death_10","death_11"
+  ];
+  const TILE = 32;
+  const THROW_RANGE = TILE * 6.8;
+  const MELEE_RANGE = 58;
+  const GUARD_REACH = 70;
+  const HELP_RADIUS = 280;
+  const combat = {
+    targetId: null,
+    intent: null, // throw | melee
+    throwCd: 0,
+    throwCdMax: 2.5,
+    meleeCd: 0,
+    meleeCdMax: 0.62,
+    pose: null,
+    poseT: 0,
+    knives: [],
+    fx: [],
+    combo: 0,
+    comboShow: 0,
+    shake: 0,
+    hp: 10,
+    maxHp: 10,
+    dead: false,
+    hurtT: 0,
+    calmT: 99,
+    repathT: 0,
+    attackIndex: 0,
+    blocks: 0,
+    hitsLanded: 0,
+    guardHitsOnGoblin: 0,
+    kills: 0,
+  };
+  const MELEE_POSES = ["gob_leap", "gob_sweep", "gob_spin", "gob_stab", "gob_dash"];
+  const GUARD_ATTACKS = ["guard_thrust", "guard_lunge", "guard_overhead", "guard_side", "guard_spark", "guard_charge"];
+
+  function combatTarget() {
+    if (!combat.targetId) return null;
+    const g = guards.find((x) => x.id === combat.targetId);
+    if (!g || g.dead) return null;
+    return g;
+  }
+
+  function livingGuardAt(wx, wy) {
+    let best = null, bestD = 48;
+    for (const g of guards) {
+      if (g.dead) continue;
+      const cx = g.x;
+      const cy = g.y - g.heightWorld * 0.42;
+      const d = Math.hypot(wx - cx, (wy - cy) * 0.85);
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    return best;
+  }
+
+  function selectGuard(g) {
+    combat.targetId = g ? g.id : null;
+  }
+
+  function nearestLivingGuard() {
+    let best = null, bd = Infinity;
+    for (const g of guards) {
+      if (g.dead || g.dying) continue;
+      const d = Math.hypot(g.x - hero.x, g.y - hero.y);
+      if (d < bd) { bd = d; best = g; }
+    }
+    return best;
+  }
+
+  function alertGuard(g, reason) {
+    if (!g || g.dead || g.dying) return;
+    g.combat = true;
+    g.alertT = Math.max(g.alertT || 0, 1.6);
+    g.chase = true;
+    if (reason === "knife") g.fromKnife = true;
+  }
+
+  function callHelp(origin) {
+    for (const g of guards) {
+      if (g.dead || g.dying || g === origin) continue;
+      const near = Math.hypot(g.x - origin.x, g.y - origin.y) < HELP_RADIUS;
+      const pair = origin.pair && g.pair && origin.pair === g.pair;
+      if (near || pair) alertGuard(g, "help");
+    }
+  }
+
+  function addFx(kind, x, y, text, color) {
+    combat.fx.push({ kind, x, y, text, color, age: 0, maxAge: kind === "num" || kind === "text" ? 0.9 : 0.32 });
+  }
+
+  function faceToward(ent, tx, ty) {
+    ent.angle = Math.atan2(ty - ent.y, tx - ent.x);
+  }
+
+  function startThrow() {
+    if (combat.dead || combat.throwCd > 0) return false;
+    let t = combatTarget();
+    if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
+    if (!t) return false;
+    combat.intent = "throw";
+    combat.repathT = 0;
+    return true;
+  }
+
+  function startMelee() {
+    if (combat.dead) return false;
+    let t = combatTarget();
+    if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
+    if (!t) return false;
+    combat.intent = "melee";
+    combat.repathT = 0;
+    return true;
+  }
+
+  function cancelCombatIntent() {
+    combat.intent = null;
+  }
+
+  function releaseKnife(target) {
+    combat.throwCd = combat.throwCdMax;
+    combat.pose = "gob_throw";
+    combat.poseT = 0.42;
+    faceToward(hero, target.x, target.y);
+    const ang = Math.atan2((target.y - 36) - (hero.y - 40), target.x - hero.x);
+    combat.knives.push({
+      x: hero.x + Math.cos(ang) * 18,
+      y: hero.y - 42 + Math.sin(ang) * 10,
+      tx: target.x,
+      ty: target.y - 40,
+      targetId: target.id,
+      ang,
+      spin: 0,
+      speed: 540,
+    });
+    hero.state = "idle";
+  }
+
+  function damageGuard(g, amount, fromMelee) {
+    if (!g || g.dead || g.dying) return;
+    // block chance: every 3rd incoming hit, unless already staggered by combo
+    g.incoming = (g.incoming || 0) + 1;
+    if (g.incoming % 3 === 2) {
+      g.blockT = 0.55;
+      g.pose = g.incoming % 2 === 0 ? "guard_planted" : "guard_block";
+      g.poseT = 0.55;
+      addFx("text", g.x, g.y - g.heightWorld - 8, "Blok!", "#f6e7b0");
+      addFx("spark", g.x, g.y - 48, null, "#ffe08a");
+      combat.blocks++;
+      alertGuard(g, "hit");
+      callHelp(g);
+      return;
+    }
+    if (fromMelee) {
+      g.comboT = 1.7;
+      g.combo = (g.combo || 0) + 1;
+      combat.combo = g.combo;
+      combat.comboShow = 1.4;
+      if (g.combo >= 3) amount += 1;
+    } else {
+      g.combo = 0;
+      combat.combo = 0;
+    }
+    g.hp -= amount;
+    combat.hitsLanded++;
+    addFx("num", g.x + 8, g.y - g.heightWorld + 6, String(amount) + (fromMelee && g.combo >= 3 ? "!" : ""), "#ffd36a");
+    addFx("spark", g.x, g.y - 46, null, "#fff1b0");
+    combat.shake = Math.max(combat.shake, 0.18);
+    g.hurtFlash = 0.18;
+    alertGuard(g, fromMelee ? "melee" : "knife");
+    callHelp(g);
+    if (g.hp <= 0) {
+      g.hp = 0;
+      g.dying = true;
+      g.deathT = 0;
+      g.combat = false;
+      g.chase = false;
+      combat.kills++;
+      if (combat.targetId === g.id) combat.targetId = null;
+      if (combat.intent && !combatTarget()) combat.intent = null;
+    }
+  }
+
+  function hurtGoblin(amount) {
+    if (combat.dead) return;
+    combat.hp = Math.max(0, combat.hp - amount);
+    combat.hurtT = 0.7;
+    combat.calmT = 0;
+    combat.guardHitsOnGoblin++;
+    addFx("num", hero.x, hero.y - hero.heightWorld - hero.z, "-" + amount, "#ff6b6b");
+    combat.shake = Math.max(combat.shake, 0.22);
+    const card = document.getElementById("heroHud");
+    if (card) {
+      card.classList.remove("hit-flash");
+      void card.offsetWidth;
+      card.classList.add("hit-flash");
+    }
+    if (combat.hp <= 0) {
+      combat.dead = true;
+      combat.intent = null;
+      hero.state = "idle";
+      hero.path = [];
+      hero.actionQueue = [];
+      hero.activeAction = null;
+      const ov = document.getElementById("fallenOverlay");
+      if (ov) ov.classList.remove("hidden");
+    }
+    updateGoblinHpBar();
+  }
+
+  function updateGoblinHpBar() {
+    const fill = document.getElementById("goblinHpFill");
+    const txt = document.getElementById("goblinHpText");
+    if (fill) fill.style.width = Math.round((combat.hp / combat.maxHp) * 100) + "%";
+    if (txt) txt.textContent = Math.ceil(combat.hp) + "/" + combat.maxHp;
+  }
+
+  function updateCooldownUi() {
+    const thr = document.getElementById("btnThrow");
+    const mel = document.getElementById("btnMelee");
+    if (thr) thr.style.setProperty("--cd", String(clamp(combat.throwCd / combat.throwCdMax, 0, 1)));
+    if (mel) mel.style.setProperty("--cd", String(clamp(combat.meleeCd / combat.meleeCdMax, 0, 1)));
+  }
+
+  function moveHeroToward(tx, ty, dt, run) {
+    const path = findPath(hero.x, hero.y, tx, ty, groundWalkGrid);
+    hero.actionQueue = [];
+    hero.activeAction = null;
+    if (path.length) {
+      hero.path = path;
+      hero.activeAction = { type: "path", path, mode: run ? "run" : "walk" };
+      hero.state = run ? "run" : "walk";
+    }
+  }
+
+  function guardStepToward(g, tx, ty, dt, speed) {
+    if (!g.chasePath || g.repathT <= 0 || Math.hypot((g.chaseGoalX || 0) - tx, (g.chaseGoalY || 0) - ty) > 40) {
+      g.chasePath = findPath(g.x, g.y, tx, ty, groundWalkGrid);
+      g.chaseIdx = 0;
+      g.repathT = 0.55;
+      g.chaseGoalX = tx;
+      g.chaseGoalY = ty;
+    }
+    g.repathT -= dt;
+    if (!g.chasePath || g.chaseIdx >= g.chasePath.length) {
+      const dx = tx - g.x, dy = ty - g.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 2) { g.state = "idle"; return; }
+      const step = speed * dt;
+      g.angle = Math.atan2(dy, dx);
+      g.x += (dx / dist) * Math.min(step, dist);
+      g.y += (dy / dist) * Math.min(step, dist);
+      g.state = "walk";
+      g.animTime += dt * 8;
+      return;
+    }
+    const p = g.chasePath[g.chaseIdx];
+    const dx = p.x - g.x, dy = p.y - g.y;
+    const dist = Math.hypot(dx, dy);
+    const step = speed * dt;
+    if (dist > 0.4) g.angle = Math.atan2(dy, dx);
+    if (dist <= step) {
+      g.x = p.x; g.y = p.y;
+      g.chaseIdx++;
+    } else {
+      g.x += (dx / dist) * step;
+      g.y += (dy / dist) * step;
+    }
+    g.state = "walk";
+    g.animTime += dt * 8.2;
+  }
+
+  function updateCombat(dt) {
+    if (combat.throwCd > 0) combat.throwCd = Math.max(0, combat.throwCd - dt);
+    if (combat.meleeCd > 0) combat.meleeCd = Math.max(0, combat.meleeCd - dt);
+    if (combat.poseT > 0) {
+      combat.poseT -= dt;
+      if (combat.poseT <= 0) combat.pose = null;
+    }
+    if (combat.hurtT > 0) combat.hurtT -= dt;
+    if (combat.comboShow > 0) combat.comboShow -= dt;
+    if (combat.shake > 0) combat.shake = Math.max(0, combat.shake - dt);
+    combat.calmT += dt;
+    if (!combat.dead && combat.calmT > 3.2 && combat.hp < combat.maxHp) {
+      combat.hp = Math.min(combat.maxHp, combat.hp + dt * 0.45);
+      updateGoblinHpBar();
+    }
+
+    // knives
+    for (let i = combat.knives.length - 1; i >= 0; i--) {
+      const k = combat.knives[i];
+      const g = guards.find((x) => x.id === k.targetId);
+      if (g && !g.dead) { k.tx = g.x; k.ty = g.y - 42; }
+      const dx = k.tx - k.x, dy = k.ty - k.y;
+      const dist = Math.hypot(dx, dy);
+      const step = k.speed * dt;
+      k.ang = Math.atan2(dy, dx);
+      k.spin += dt * 18;
+      if (dist <= step + 8) {
+        if (g && !g.dead && !g.dying) damageGuard(g, 1, false);
+        combat.knives.splice(i, 1);
+      } else {
+        k.x += (dx / dist) * step;
+        k.y += (dy / dist) * step;
+      }
+    }
+
+    for (let i = combat.fx.length - 1; i >= 0; i--) {
+      combat.fx[i].age += dt;
+      if (combat.fx[i].age >= combat.fx[i].maxAge) combat.fx.splice(i, 1);
+    }
+
+    // death anim + corpses
+    for (const g of guards) {
+      if (g.hurtFlash > 0) g.hurtFlash -= dt;
+      if (g.alertT > 0) g.alertT -= dt;
+      if (g.blockT > 0) g.blockT -= dt;
+      if (g.poseT > 0) {
+        g.poseT -= dt;
+        if (g.poseT <= 0 && !g.dying && !g.dead) g.pose = null;
+      }
+      if (g.comboT > 0) {
+        g.comboT -= dt;
+        if (g.comboT <= 0) g.combo = 0;
+      }
+      if (g.dying) {
+        g.deathT += dt;
+        const dur = 1.7;
+        if (g.deathT >= dur) {
+          g.dying = false;
+          g.dead = true;
+          g.deathFrame = 11;
+        } else {
+          g.deathFrame = Math.min(11, Math.floor((g.deathT / dur) * 12));
+        }
+      }
+    }
+
+    if (combat.dead) {
+      updateCooldownUi();
+      updateCombatHud();
+      return;
+    }
+
+    const target = combatTarget();
+    const elevated = hero.z > 18 || Boolean(hero.onZone);
+
+    if (combat.intent && target) {
+      const dist = Math.hypot(target.x - hero.x, target.y - hero.y);
+      if (combat.intent === "throw") {
+        if (dist <= THROW_RANGE && combat.throwCd <= 0 && hero.state !== "jump" && hero.state !== "climb") {
+          releaseKnife(target);
+          combat.intent = null;
+        } else if (dist > THROW_RANGE) {
+          combat.repathT -= dt;
+          if (combat.repathT <= 0) {
+            moveHeroToward(target.x, target.y, dt, true);
+            combat.repathT = 0.4;
+          }
+        }
+      } else if (combat.intent === "melee") {
+        if (dist <= MELEE_RANGE && !elevated) {
+          hero.path = [];
+          hero.activeAction = null;
+          hero.actionQueue = [];
+          faceToward(hero, target.x, target.y);
+          if (combat.meleeCd <= 0 && combat.poseT <= 0.05) {
+            combat.meleeCd = combat.meleeCdMax;
+            const pose = MELEE_POSES[combat.attackIndex % MELEE_POSES.length];
+            combat.attackIndex++;
+            combat.pose = pose;
+            combat.poseT = 0.38;
+            damageGuard(target, 1, true);
+          }
+        } else if (!elevated) {
+          combat.repathT -= dt;
+          if (combat.repathT <= 0) {
+            moveHeroToward(target.x, target.y, dt, true);
+            combat.repathT = 0.35;
+          }
+        }
+      }
+    } else if (combat.intent && !target) {
+      combat.intent = null;
+    }
+
+    // guards fight back
+    const goblinSafe = elevated || combat.dead;
+    for (const g of guards) {
+      if (g.dead || g.dying || !g.combat) continue;
+      combat.calmT = 0;
+      const dist = Math.hypot(g.x - hero.x, g.y - hero.y);
+      if (goblinSafe) {
+        // wait below, face goblin
+        faceToward(g, hero.x, hero.y);
+        g.state = "idle";
+        if (!g.pose || g.poseT <= 0) { g.pose = "guard_ready"; g.poseT = 0.4; }
+        continue;
+      }
+      if (dist > GUARD_REACH) {
+        guardStepToward(g, hero.x, hero.y, dt, Math.max(96, g.speed * 1.45));
+        if (g.alertT > 0.8 && (!g.pose || g.pose === "guard_cry")) {
+          g.pose = "guard_cry";
+          g.poseT = 0.3;
+        }
+      } else {
+        faceToward(g, hero.x, hero.y);
+        g.state = "idle";
+        g.atkCd = (g.atkCd || 0) - dt;
+        if (g.blockT > 0) continue;
+        if (g.atkCd <= 0) {
+          g.atkCd = 1.35 + Math.random() * 0.45;
+          g.atkIndex = (g.atkIndex || 0) + 1;
+          g.pose = GUARD_ATTACKS[g.atkIndex % GUARD_ATTACKS.length];
+          g.poseT = 0.42;
+          hurtGoblin(1);
+        } else if (!g.pose) {
+          g.pose = "guard_ready";
+          g.poseT = 0.2;
+        }
+      }
+    }
+
+    // disengage guards that are far and goblin not fighting
+    if (!combat.intent && combat.calmT > 6) {
+      for (const g of guards) {
+        if (g.combat && Math.hypot(g.x - hero.x, g.y - hero.y) > 420) {
+          g.combat = false;
+          g.chase = false;
+          g.pose = null;
+        }
+      }
+    }
+
+    updateKingPanic();
+    updateCooldownUi();
+    updateCombatHud();
+  }
+
+  function updateKingPanic() {
+    if (!king || !zones.king) return;
+    let fightNear = false;
+    for (const g of guards) {
+      if ((g.combat || g.dying) && Math.hypot(g.x - king.x, g.y - king.y) < 340) { fightNear = true; break; }
+    }
+    if (!fightNear && Math.hypot(hero.x - king.x, hero.y - king.y) < 260 && guards.some((g) => g.combat)) fightNear = true;
+    if (!fightNear) { king.panic = false; return; }
+    if (king.phase === "inside" || king.phase === "enter") return;
+    if (!king.panic) {
+      king.panic = true;
+      kingSay("Stráže! …Stráže?!");
+    }
+    if (king.phase !== "to_gate" && king.phase !== "exit") {
+      king.phase = "to_gate";
+      kingSetWalkTarget(zones.king.gate[0], zones.king.gate[1]);
+    }
+  }
+
+  function updateCombatHud() {
+    const fighting = combat.intent === "melee" || guards.some((g) => g.combat && !g.dead);
+    let label = null, cls = null;
+    if (combat.dead || combat.hurtT > 0) { label = "Zraněn"; cls = "state-hurt"; }
+    else if (combat.pose === "gob_throw" || combat.intent === "throw") { label = "Vrh"; cls = "state-throw"; }
+    else if (combat.intent === "melee" || (fighting && combat.pose)) { label = "Boj"; cls = "state-fight"; }
+    if (!label) { updateHeroStateHud(); return; }
+    heroStateBadge.classList.remove("state-idle", "state-walk", "state-run", "state-jump", "state-climb", "state-fight", "state-throw", "state-hurt");
+    heroStateBadge.classList.add(cls);
+    heroStateText.textContent = label;
+  }
+
+  function drawCombatSprite(img, x, y, drawH, flip) {
+    if (!img || !img.complete) return;
+    const scale = drawH / img.height;
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  }
+
+  function facingLeft(angle) {
+    const c = Math.cos(angle);
+    return c < 0;
+  }
+
+  function drawCorpses() {
+    for (const g of guards) {
+      if (!g.dead && !g.dying) continue;
+      const idx = g.dead ? 11 : (g.deathFrame || 0);
+      const img = combatImgs["death_" + String(idx).padStart(2, "0")];
+      const standH = g.heightWorld;
+      // scale from standing death frame height
+      const ref = combatImgs.death_00;
+      const scaleBase = ref ? standH / ref.height : 1;
+      ctx.save();
+      ctx.fillStyle = "rgba(8,6,4,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 2, 28, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (img) {
+        const h = img.height * scaleBase;
+        drawCombatSprite(img, g.x, g.y + 4, h, facingLeft(g.angle));
+      }
+    }
+  }
+
+  function drawGuardCombat(g) {
+    const pose = g.pose || (g.combat ? "guard_ready" : null);
+    const img = pose ? combatImgs[pose] : null;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 6, 4, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y + 2, 23, 10.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (combat.targetId === g.id) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(220, 48, 48, 0.95)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 3, 26, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (img) drawCombatSprite(img, g.x, g.y, g.heightWorld * (pose === "guard_cry" ? 1.02 : 1), facingLeft(g.angle));
+    else drawArticulatedCharacter({
+      kind: "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
+      animTime: g.animTime, idleTime: 0, heightWorld: g.heightWorld, isHero: false,
+    });
+    if (g.hurtFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = "#ff4040";
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y - 40, 22, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // hp bar if targeted or in combat
+    if (combat.targetId === g.id || g.combat) {
+      const w = 36, h = 5;
+      const x = g.x - w / 2, y = g.y - g.heightWorld - 12;
+      ctx.fillStyle = "rgba(10,8,6,0.75)";
+      ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+      ctx.fillStyle = "#3a2018";
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = g.hp > 2 ? "#d6453d" : "#ff8a3d";
+      ctx.fillRect(x, y, w * clamp(g.hp / g.maxHp, 0, 1), h);
+    }
+    if (g.alertT > 0) {
+      ctx.save();
+      ctx.font = "bold 22px Cinzel, serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffe08a";
+      ctx.strokeStyle = "#3a2208";
+      ctx.lineWidth = 3;
+      const yy = g.y - g.heightWorld - 22 + Math.sin(g.alertT * 10) * 2;
+      ctx.strokeText("!", g.x, yy);
+      ctx.fillText("!", g.x, yy);
+      ctx.restore();
+    }
+  }
+
+  function drawHeroCombat() {
+    if (combat.dead) {
+      const img = combatImgs.gob_crouch;
+      ctx.save();
+      ctx.translate(hero.x, hero.y);
+      ctx.rotate(1.25);
+      if (img) {
+        const h = hero.heightWorld * 0.9;
+        const scale = h / img.height;
+        ctx.drawImage(img, -img.width * scale / 2, -h, img.width * scale, h);
+      }
+      ctx.restore();
+      return;
+    }
+    if (combat.pose && combatImgs[combat.pose]) {
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 6, 4, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(hero.x, hero.y + 2, 21, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawCombatSprite(combatImgs[combat.pose], hero.x, hero.y - hero.z, hero.heightWorld * 1.05, facingLeft(hero.angle));
+      return;
+    }
+    drawArticulatedCharacter({
+      kind: "goblin", x: hero.x, y: hero.y, z: hero.z, angle: hero.angle, state: hero.state,
+      animTime: hero.animTime, idleTime: hero.idleTime, heightWorld: hero.heightWorld, isHero: true,
+      jumpProgress: hero.activeAction && hero.activeAction.type === "jump" ? hero.activeAction.t : 0.5,
+    });
+  }
+
+  function drawCombatFx() {
+    for (const k of combat.knives) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(230, 230, 220, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(k.x - Math.cos(k.ang) * 22, k.y - Math.sin(k.ang) * 22);
+      ctx.lineTo(k.x, k.y);
+      ctx.stroke();
+      ctx.translate(k.x, k.y);
+      ctx.rotate(k.ang + k.spin);
+      ctx.fillStyle = "#d9dde3";
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-6, -3.2);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-6, 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#6b4a28";
+      ctx.fillRect(-12, -1.6, 7, 3.2);
+      ctx.restore();
+    }
+    for (const f of combat.fx) {
+      const t = f.age / f.maxAge;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      if (f.kind === "spark") {
+        ctx.strokeStyle = f.color || "#ffe08a";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + t;
+          const r0 = 4 + t * 6, r1 = 12 + t * 16;
+          ctx.beginPath();
+          ctx.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0);
+          ctx.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+      } else {
+        ctx.font = f.kind === "text" ? "bold 16px Cinzel, serif" : "bold 18px Cinzel, serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(20,10,6,0.85)";
+        ctx.fillStyle = f.color || "#fff";
+        const yy = f.y - t * 26;
+        ctx.strokeText(f.text, f.x, yy);
+        ctx.fillText(f.text, f.x, yy);
+      }
+      ctx.restore();
+    }
+    if (combat.comboShow > 0 && combat.combo >= 2) {
+      ctx.save();
+      ctx.font = "bold 16px Cinzel, serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffd36a";
+      ctx.strokeStyle = "#2a1608";
+      ctx.lineWidth = 3;
+      const txt = "Kombo ×" + combat.combo;
+      ctx.strokeText(txt, hero.x, hero.y - hero.heightWorld - 18);
+      ctx.fillText(txt, hero.x, hero.y - hero.heightWorld - 18);
+      ctx.restore();
+    }
+  }
+
+  function resetCombatWorld() {
+    combat.hp = combat.maxHp;
+    combat.dead = false;
+    combat.intent = null;
+    combat.targetId = null;
+    combat.throwCd = 0;
+    combat.meleeCd = 0;
+    combat.pose = null;
+    combat.knives.length = 0;
+    combat.fx.length = 0;
+    combat.combo = 0;
+    combat.hurtT = 0;
+    const ov = document.getElementById("fallenOverlay");
+    if (ov) ov.classList.add("hidden");
+    hero.x = meta.start.x;
+    hero.y = meta.start.y;
+    hero.z = 0;
+    hero.onZone = null;
+    hero.state = "idle";
+    hero.path = [];
+    hero.actionQueue = [];
+    hero.activeAction = null;
+    camera.follow = true;
+    camera.x = hero.x;
+    camera.y = hero.y;
+    initGuards();
+    initKing();
+    updateGoblinHpBar();
+    updateHeroStateHud();
+  }
+
   // --- Main Update Loop ---
   function updateHero(dt) {
     const act = hero.activeAction;
@@ -1497,6 +2212,7 @@
 
     updateHero(dt);
     updateGuards(dt);
+    updateCombat(dt);
     updateKing(dt);
 
     if (camera.follow) {
@@ -1601,6 +2317,10 @@
     if (!meta) return;
 
     ctx.save();
+    if (combat.shake > 0) {
+      const sh = combat.shake * 10;
+      ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+    }
     ctx.translate(vw * 0.5, vh * 0.5);
     ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x, -camera.y);
@@ -1674,21 +2394,12 @@
       ctx.fill();
     }
 
-    // 7. Y-SORTED CHARACTERS (Goblin + 10 Elf Guards)
+    // 7. Y-SORTED CHARACTERS (Goblin + 10 Elf Guards + corpses underneath)
+    drawCorpses();
     const drawList = [];
     drawList.push({
       sortY: hero.y + (hero.z > 0 ? 12 : 0),
-      draw: () => drawArticulatedCharacter({
-        kind: "goblin",
-        x: hero.x, y: hero.y, z: hero.z,
-        angle: hero.angle,
-        state: hero.state,
-        animTime: hero.animTime,
-        idleTime: hero.idleTime,
-        heightWorld: hero.heightWorld,
-        isHero: true,
-        jumpProgress: hero.activeAction && hero.activeAction.type === "jump" ? hero.activeAction.t : 0.5,
-      }),
+      draw: () => drawHeroCombat(),
     });
 
     if (king && king.alpha > 0.01) {
@@ -1701,24 +2412,17 @@
     for (const g of guards) {
       // Frustum cull offscreen guards for high FPS
       if (Math.abs(g.x - camera.x) > halfW + 140 || Math.abs(g.y - camera.y) > halfH + 160) continue;
+      if (g.dead || g.dying) continue;
       drawList.push({
         sortY: g.y,
-        draw: () => drawArticulatedCharacter({
-          kind: "guard",
-          x: g.x, y: g.y, z: 0,
-          angle: g.angle,
-          state: g.state,
-          animTime: g.animTime,
-          idleTime: 0,
-          heightWorld: g.heightWorld,
-          isHero: false,
-        }),
+        draw: () => drawGuardCombat(g),
       });
     }
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.draw();
     drawGateOcclusion();
     drawKingLabels();
+    drawCombatFx();
 
     // 8. Ambient lantern fireflies
     for (const f of fireflies) {
@@ -1754,8 +2458,8 @@
     }
 
     // Elf Guards as crisp small red dots on minimap
-    miniCtx.fillStyle = "#ef4444";
     for (const g of guards) {
+      miniCtx.fillStyle = (g.dead || g.dying) ? "#8a8a8a" : "#ef4444";
       miniCtx.beginPath();
       miniCtx.arc(g.x * sx, g.y * sy, 2.6, 0, Math.PI * 2);
       miniCtx.fill();
@@ -1900,7 +2604,14 @@
         (now - lastClick.time) <= DOUBLE_CLICK_MS &&
         Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) <= DOUBLE_CLICK_DIST;
       const mode = (isDouble || e.shiftKey) ? "run" : "walk";
-      commandHeroMove(world.x, world.y, mode);
+      const picked = livingGuardAt(world.x, world.y);
+      if (picked && !isDouble) {
+        selectGuard(picked);
+      } else {
+        if (!picked) selectGuard(null);
+        cancelCombatIntent();
+        commandHeroMove(world.x, world.y, mode);
+      }
       if (isDouble) lastClick.time = 0;
       else lastClick = { time: now, x: e.clientX, y: e.clientY };
     }
@@ -1929,6 +2640,14 @@
   });
   btnZones.addEventListener("click", () => toggleDebugZones());
   btnCloseHint.addEventListener("click", () => hintPill.classList.add("hidden"));
+
+  const btnThrow = document.getElementById("btnThrow");
+  const btnMelee = document.getElementById("btnMelee");
+  const btnRespawn = document.getElementById("btnRespawn");
+  if (btnThrow) btnThrow.addEventListener("click", (e) => { e.stopPropagation(); startThrow(); });
+  if (btnMelee) btnMelee.addEventListener("click", (e) => { e.stopPropagation(); startMelee(); });
+  if (btnRespawn) btnRespawn.addEventListener("click", () => resetCombatWorld());
+
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "+" || e.key === "=") setZoom(camera.zoom * 1.2);
@@ -2032,6 +2751,9 @@
       loadRigParts("guard_parts", Object.keys(rigMeta.guard), guardParts),
       rigMeta.king ? loadRigParts("king_parts", Object.keys(rigMeta.king), kingParts) : Promise.resolve(),
     ]);
+    await Promise.all(COMBAT_FILES.map(async (name) => {
+      combatImgs[name] = await loadImage("assets/combat/" + name + ".webp");
+    }));
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
     goblinExtras.idle_crossed = crossedImg;
@@ -2073,7 +2795,8 @@
           pathLen: hero.path.length,
           queueLen: hero.actionQueue.length,
         },
-        guards: guards.map((g) => ({ id: g.id, pair: g.pair, x: g.x, y: g.y, state: g.state })),
+        guards: guards.map((g) => ({ id: g.id, pair: g.pair, x: g.x, y: g.y, state: g.state, hp: g.hp, dead: g.dead, dying: g.dying, combat: g.combat })),
+        combat: { hp: combat.hp, dead: combat.dead, targetId: combat.targetId, intent: combat.intent },
         king: king ? {
           x: king.x, y: king.y, state: king.state, phase: king.phase,
           alpha: king.alpha, visible: king.alpha > 0.05 && king.phase !== "inside",
@@ -2099,6 +2822,18 @@
       setTimeScale: (v) => { timeScale = clamp(Number(v) || 1, 0.1, 20); },
       kingGoToGate: () => { if (king && king.phase !== "inside" && king.phase !== "enter" && king.phase !== "exit") { king.phase = "to_gate"; kingSetWalkTarget(zones.king.gate[0], zones.king.gate[1]); } },
       kingSay: (t) => { if (king) kingSay(t); },
+      selectGuard: (id) => { const g = guards.find((x) => x.id === id); if (g && !g.dead) selectGuard(g); return Boolean(g); },
+      throwKnife: () => startThrow(),
+      melee: () => startMelee(),
+      respawn: () => resetCombatWorld(),
+      placeHero: (x, y) => { hero.x = x; hero.y = y; hero.z = 0; hero.onZone = null; hero.path = []; hero.activeAction = null; hero.actionQueue = []; hero.state = "idle"; },
+      getCombat: () => ({
+        hp: combat.hp, dead: combat.dead, intent: combat.intent, targetId: combat.targetId,
+        throwCd: combat.throwCd, combo: combat.combo, blocks: combat.blocks,
+        hitsLanded: combat.hitsLanded, guardHitsOnGoblin: combat.guardHitsOnGoblin, kills: combat.kills,
+        knives: combat.knives.length, pose: combat.pose,
+        guards: guards.map((g) => ({ id: g.id, pair: g.pair, x: g.x, y: g.y, hp: g.hp, dead: g.dead, dying: g.dying, combat: g.combat, pose: g.pose, deathFrame: g.deathFrame, blockT: g.blockT })),
+      }),
     };
 
     let lastTs = performance.now();

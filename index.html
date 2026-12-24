@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Grumpstone: Telgarion — Demo v3</title>
+  <title>Grumpstone: Telgarion — Demo v4</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
@@ -38,6 +38,10 @@
           <span class="state-dot"></span>
           <span id="heroStateText">Stojí</span>
         </div>
+        <div class="goblin-hp" aria-label="Životy Goblina">
+          <div class="goblin-hp-track"><div id="goblinHpFill" class="goblin-hp-fill"></div></div>
+          <span id="goblinHpText">10/10</span>
+        </div>
       </div>
     </aside>
 
@@ -58,8 +62,43 @@
         <button id="btnZones" class="icon-btn icon-btn-sm" title="Zobrazit zóny a překážky (klávesa D)" aria-label="Zóny">D</button>
       </div>
       <div id="hintPill" class="hud-panel hint-pill">
-        <span><strong>1× klik</strong>: chůze · <strong>2× klik</strong>: běh · <strong>kašny/bedny</strong>: skok · <strong>hradby</strong>: šplhání · <strong>D</strong>: zóny</span>
+        <span><strong>1× klik</strong>: chůze · <strong>2× klik</strong>: běh · <strong>kašny/bedny</strong>: skok · <strong>hradby</strong>: šplhání · <strong>klik na stráž</strong>: cíl · <strong>Vrh / Boj</strong>: útok · <strong>D</strong>: zóny</span>
         <button id="btnCloseHint" class="hint-close" title="Skrýt nápovědu" aria-label="Skrýt nápovědu">×</button>
+      </div>
+    </div>
+
+
+    <div id="combatDock" class="combat-dock" aria-label="Bojové akce">
+      <button id="btnThrow" class="combat-btn" type="button" title="Vrh nože" aria-label="Vrh nože">
+        <span class="combat-cd" aria-hidden="true"></span>
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g transform="rotate(-38 32 32)">
+            <path d="M10 34 L40 28 L54 32 L40 36 Z" fill="#e7edf2" stroke="#3a2a16" stroke-width="1.4"/>
+            <path d="M12 34 L26 31 L26 37 Z" fill="#8a6232"/>
+            <path d="M40 28 L54 32 L40 36" fill="#f7fbff"/>
+            <path d="M28 30 L46 32" stroke="#9aa7b2" stroke-width="1"/>
+          </g>
+          <path d="M46 16 C52 20, 54 26, 50 32" fill="none" stroke="#f2cf83" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="combat-label">Vrh nože</span>
+      </button>
+      <button id="btnMelee" class="combat-btn" type="button" title="Boj" aria-label="Boj">
+        <span class="combat-cd" aria-hidden="true"></span>
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M28 40 L46 16 L50 19 L34 44 Z" fill="#e7edf2" stroke="#3a2a16" stroke-width="1.3"/>
+          <path d="M24 42 L36 46 L32 52 L20 47 Z" fill="#8a6232" stroke="#3a2a16" stroke-width="1.2"/>
+          <path d="M22 39 L38 47" stroke="#d6ad60" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="30" cy="48" r="5.5" fill="#c9a36a" stroke="#5a3b16" stroke-width="1.2"/>
+        </svg>
+        <span class="combat-label">Boj</span>
+      </button>
+    </div>
+
+    <div id="fallenOverlay" class="fallen-overlay hidden" role="dialog" aria-label="Goblin padl">
+      <div class="fallen-card">
+        <h2>Goblin padl</h2>
+        <p>Stráže ho srazily k zemi.</p>
+        <button id="btnRespawn" type="button">Znovu</button>
       </div>
     </div>
 
@@ -67,7 +106,7 @@
     <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
       <div class="minimap-header">
         <span>TELGARION</span>
-        <span class="demo-tag">v3 · KRÁL + 10 STRÁŽÍ</span>
+        <span class="demo-tag">v4 · BOJ</span>
       </div>
       <canvas id="minimapCanvas" width="216" height="144"></canvas>
     </aside>
