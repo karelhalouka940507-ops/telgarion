@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "blocked": [
     {
       "id": "citadel_keep",
@@ -884,5 +884,95 @@
         ]
       ]
     }
-  ]
+  ],
+  "king": {
+    "name": "Král Telgarionu",
+    "wander": [
+      [
+        1120,
+        600
+      ],
+      [
+        1500,
+        600
+      ],
+      [
+        1510,
+        735
+      ],
+      [
+        1105,
+        735
+      ]
+    ],
+    "start": [
+      1240,
+      660
+    ],
+    "gate": [
+      1320,
+      604
+    ],
+    "gateInside": [
+      1320,
+      556
+    ],
+    "gateMask": [
+      [
+        1286,
+        588
+      ],
+      [
+        1286,
+        522
+      ],
+      [
+        1298,
+        502
+      ],
+      [
+        1320,
+        492
+      ],
+      [
+        1342,
+        502
+      ],
+      [
+        1354,
+        522
+      ],
+      [
+        1354,
+        588
+      ]
+    ],
+    "speed": 58,
+    "heightWorld": 118,
+    "firstVisit": [
+      14,
+      22
+    ],
+    "visitEvery": [
+      20,
+      40
+    ],
+    "insideFor": [
+      5,
+      12
+    ],
+    "enterDuration": 1.6,
+    "speech": [
+      "Kde jsem to nechal…?",
+      "Hmm… šel jsem ven, nebo dovnitř?",
+      "Stráže! …Ne, nic.",
+      "Kdo jsem? Aha, král."
+    ],
+    "speechEvery": [
+      10,
+      18
+    ],
+    "speechDuration": 2.5,
+    "labelDistance": 240
+  }
 }

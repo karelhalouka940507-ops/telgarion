@@ -90,5 +90,51 @@
       "hipXR": 63,
       "isSide": false
     }
+  },
+  "king": {
+    "stand_front": {
+      "w": 101,
+      "h": 240,
+      "hipY": 217,
+      "hipXL": 38,
+      "hipXR": 71,
+      "isSide": false,
+      "cloak": true,
+      "bootX0": 26,
+      "bootX1": 92
+    },
+    "stand_fr": {
+      "w": 83,
+      "h": 240,
+      "hipY": 212,
+      "hipXL": 32,
+      "hipXR": 52,
+      "isSide": false,
+      "cloak": true,
+      "bootX0": 15,
+      "bootX1": 77
+    },
+    "stand_back": {
+      "w": 90,
+      "h": 240,
+      "hipY": 217,
+      "hipXL": 29,
+      "hipXR": 61,
+      "isSide": false,
+      "cloak": true,
+      "bootX0": 19,
+      "bootX1": 74
+    },
+    "stand_left": {
+      "w": 75,
+      "h": 240,
+      "hipY": 212,
+      "hipXL": 36,
+      "hipXR": 36,
+      "isSide": true,
+      "cloak": true,
+      "bootX0": 9,
+      "bootX1": 62
+    }
   }
 }

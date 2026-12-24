@@ -33,6 +33,7 @@
   const tileCache = new Map();
   const goblinParts = {}; // pose -> { torso, legL, legR }
   const guardParts = {};  // pose -> { torso, legL, legR }
+  const kingParts = {};   // pose -> { torso, legL, legR }
   const goblinExtras = {}; // sneak_front, idle_crossed
 
   const camera = {
@@ -68,6 +69,10 @@
   };
 
   const guards = [];    // 10 NPC Elf Guards
+  let king = null;      // zmatený Král Telgarionu
+  let timeScale = 1;    // debug / test zrychlení času
+  let hoverKing = false;
+  const mouseWorld = { x: -9999, y: -9999, inside: false };
   const markers = [];   // click/double-click/jump/climb markers
   const particles = []; // footstep & climb dust puffs
   const fireflies = []; // ambient lantern motes
@@ -710,6 +715,14 @@
       if (deg > 115 && deg < 155)   return { pose: "stand_fr", flipX: true };
       if (deg <= 25 || deg > 315)   return { pose: "stand_right", flipX: false };
       return { pose: "stand_left", flipX: false };
+    } else if (kind === "king") {
+      // King poses: stand_front, stand_fr (3/4 right), stand_back, stand_left (profile facing left)
+      if (deg >= 225 && deg <= 315) return { pose: "stand_back", flipX: false };
+      if (deg >= 65 && deg <= 115)  return { pose: "stand_front", flipX: false };
+      if (deg > 25 && deg < 65)     return { pose: "stand_fr", flipX: false };
+      if (deg > 115 && deg < 155)   return { pose: "stand_fr", flipX: true };
+      if (deg <= 25 || deg > 315)   return { pose: "stand_left", flipX: true };
+      return { pose: "stand_left", flipX: false };
     } else {
       // Elf guard poses: stand_front, stand_fr, stand_right, stand_back (mirrored for left)
       if (deg >= 225 && deg <= 315) return { pose: "stand_back", flipX: false };
@@ -884,6 +897,485 @@
     ctx.restore();
   }
 
+
+  // --- Zmatený král: rig (plášť v trupu, boty pod lemem) ---
+  function drawKing() {
+    if (!king || king.alpha <= 0.01 || !rigMeta.king) return;
+    const k = king;
+    const { pose, flipX } = choosePose("king", k.angle, k.state === "walk" ? "walk" : "idle");
+    const parts = kingParts[pose];
+    const pm = rigMeta.king[pose];
+    if (!parts || !pm) return;
+
+    const heightWorld = k.heightWorld;
+    const scale = heightWorld / pm.h;
+    const drawW = pm.w * scale;
+    const drawH = heightWorld;
+    const moving = k.state === "walk" || k.phase === "enter" || k.phase === "exit";
+
+    ctx.save();
+    ctx.globalAlpha = k.alpha;
+
+    // shadow
+    ctx.fillStyle = "rgba(8, 6, 4, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(k.x, k.y + 2, 22 * k.scaleVis, 10 * k.scaleVis, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+
+    const s = Math.sin(k.animTime);
+    const c = Math.cos(k.animTime);
+    let bobY = 0;
+    let angL = 0, angR = 0, liftL = 0, liftR = 0, dxL = 0, dxR = 0;
+    let cloakSway = 0;
+    let tilt = 0;
+
+    if (moving && k.alpha > 0.05) {
+      bobY = -Math.abs(c) * 2.0;
+      if (pm.isSide) {
+        // profile faces left: forward is -x in sprite space
+        const amp = 0.62;
+        angL =  s * amp;
+        angR = -s * amp;
+        dxL = -s * 18;
+        dxR =  s * 18;
+        liftL = Math.max(0, -c) * 10;
+        liftR = Math.max(0,  c) * 10;
+      } else {
+        const amp = 0.40;
+        angL =  s * amp;
+        angR = -s * amp;
+        liftL = Math.max(0,  s) * 15;
+        liftR = Math.max(0, -s) * 15;
+      }
+      cloakSway = Math.sin(k.animTime) * 0.028;
+    } else {
+      const b = Math.sin(k.animTime * 0.9);
+      bobY = b * 0.6;
+      tilt = k.confusedTilt;
+      cloakSway = Math.sin(k.animTime * 0.7) * 0.012;
+    }
+
+    ctx.translate(k.x, k.y + bobY);
+    ctx.scale((flipX ? -1 : 1) * k.scaleVis, k.scaleVis);
+    if (tilt) ctx.rotate(tilt);
+
+    const ox = -drawW * 0.5;
+    const oy = -drawH + 4;
+    const hemY = pm.hipY * scale;
+
+    function drawBoot(img, hipX, ang, dx, lift) {
+      const px = ox + hipX * scale;
+      const py = oy + hemY;
+      ctx.save();
+      ctx.translate(px + dx * scale, py - lift * scale);
+      ctx.rotate(ang);
+      ctx.drawImage(img, -hipX * scale, -hemY, drawW, drawH);
+      ctx.restore();
+    }
+
+    drawBoot(parts.legL, pm.hipXL, angL, dxL, liftL);
+    drawBoot(parts.legR, pm.hipXR, angR, dxR, liftR);
+
+    // cloak stays intact; gentle sway pivoted at the shoulders
+    ctx.save();
+    const shY = oy + drawH * 0.22;
+    ctx.translate(0, shY);
+    ctx.rotate(cloakSway);
+    ctx.drawImage(parts.torso, ox, oy - shY, drawW, drawH);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+
+  function drawGateOcclusion() {
+    if (!king || !king.clipGate || !zones.king || !zones.king.gateMask) return;
+    const m = zones.king.gateMask;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(m[0][0], m[0][1]);
+    for (let i = 1; i < m.length; i++) ctx.lineTo(m[i][0], m[i][1]);
+    ctx.closePath();
+    ctx.clip();
+    const ts = meta.tileSize;
+    const minC = clamp(Math.floor(Math.min(...m.map(p => p[0])) / ts), 0, meta.tileCols - 1);
+    const maxC = clamp(Math.floor(Math.max(...m.map(p => p[0])) / ts), 0, meta.tileCols - 1);
+    const minR = clamp(Math.floor(Math.min(...m.map(p => p[1])) / ts), 0, meta.tileRows - 1);
+    const maxR = clamp(Math.floor(Math.max(...m.map(p => p[1])) / ts), 0, meta.tileRows - 1);
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        const tile = getTile(c, r);
+        if (tile.loaded) ctx.drawImage(tile.img, c * ts, r * ts, ts, ts);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKingLabels() {
+    if (!king || king.alpha <= 0.05) return;
+    const k = king;
+    const near = Math.hypot(hero.x - k.x, hero.y - k.y) < ((zones.king && zones.king.labelDistance) || 240);
+    const showName = near || hoverKing;
+    const topY = k.y - k.heightWorld * k.scaleVis - 10;
+
+    if (showName) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k.alpha + 0.15);
+      ctx.font = "700 15px Cinzel, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = k.name;
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 18, bh = 22;
+      const bx = k.x - bw / 2, by = topY - bh - (k.speech ? 34 : 0);
+      ctx.fillStyle = "rgba(28, 20, 12, 0.82)";
+      ctx.strokeStyle = "rgba(232, 196, 110, 0.9)";
+      ctx.lineWidth = 1.4;
+      roundRect(bx, by, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f6e2a8";
+      ctx.fillText(label, k.x, by + bh / 2 + 1);
+      ctx.restore();
+    }
+
+    if (k.speech && k.speechT > 0) {
+      const dur = k.speechDur || 2.5;
+      const fadeIn = Math.min(1, (dur - k.speechT) / 0.18);
+      const fadeOut = Math.min(1, k.speechT / 0.25);
+      const a = Math.max(0, Math.min(fadeIn, fadeOut)) * k.alpha;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = "600 16px 'Crimson Pro', Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const tw = ctx.measureText(k.speech).width;
+      const bw = tw + 22, bh = 28;
+      const bx = k.x - bw / 2;
+      const by = topY - bh - 8;
+      ctx.fillStyle = "rgba(248, 236, 206, 0.95)";
+      ctx.strokeStyle = "rgba(120, 82, 32, 0.95)";
+      ctx.lineWidth = 1.6;
+      roundRect(bx, by, bw, bh, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(k.x - 6, by + bh - 1);
+      ctx.lineTo(k.x + 6, by + bh - 1);
+      ctx.lineTo(k.x, by + bh + 8);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(248, 236, 206, 0.95)";
+      ctx.fill();
+      ctx.fillStyle = "#3a2410";
+      ctx.fillText(k.speech, k.x, by + bh / 2 + 1);
+      ctx.restore();
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function randRange(a, b) { return a + Math.random() * (b - a); }
+
+  function kingCfg() { return zones.king; }
+
+  function kingPointWalkable(x, y) {
+    const c = worldToCell(x, y);
+    return isCellWalkable(c.cx, c.cy, groundWalkGrid);
+  }
+
+  function kingInWander(x, y) {
+    return pointInPoly(x, y, kingCfg().wander);
+  }
+
+  function pickKingWanderTarget() {
+    const poly = kingCfg().wander;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of poly) {
+      minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+      minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = randRange(minX, maxX);
+      const y = randRange(minY, maxY);
+      if (!kingInWander(x, y) || !kingPointWalkable(x, y)) continue;
+      const d = Math.hypot(x - king.x, y - king.y);
+      if (d < 45 || d > 230) continue;
+      if (!hasLineOfSight(king.x, king.y, x, y, groundWalkGrid)) continue;
+      return { x, y };
+    }
+    return { x: kingCfg().gate[0], y: kingCfg().gate[1] + 40 };
+  }
+
+  function kingSetWalkTarget(tx, ty) {
+    king.tx = tx;
+    king.ty = ty;
+    king.state = "walk";
+    king.path = null;
+    if (!hasLineOfSight(king.x, king.y, tx, ty, groundWalkGrid)) {
+      king.path = findPath(king.x, king.y, tx, ty, groundWalkGrid);
+      king.pathIdx = 0;
+    }
+  }
+
+  function kingSay(text) {
+    const cfg = kingCfg();
+    const lines = cfg.speech || [];
+    king.speech = text || lines[Math.floor(Math.random() * lines.length)] || "Hmm…";
+    king.speechDur = cfg.speechDuration || 2.5;
+    king.speechT = king.speechDur;
+  }
+
+  function initKing() {
+    if (!zones.king) { king = null; return; }
+    const cfg = zones.king;
+    const st = cfg.start || cfg.gate;
+    king = {
+      name: cfg.name || "Král Telgarionu",
+      x: st[0], y: st[1],
+      tx: st[0], ty: st[1],
+      angle: Math.PI / 2,
+      state: "idle",
+      phase: "wander", // wander | pause | look | to_gate | enter | inside | exit
+      animTime: 0,
+      heightWorld: cfg.heightWorld || 118,
+      speed: cfg.speed || 58,
+      alpha: 1,
+      scaleVis: 1,
+      clipGate: false,
+      pauseT: 0.6,
+      visitT: randRange((cfg.firstVisit || [14, 22])[0], (cfg.firstVisit || [14, 22])[1]),
+      insideT: 0,
+      enterP: 0,
+      speech: null,
+      speechT: 0,
+      speechDur: cfg.speechDuration || 2.5,
+      speechCd: randRange(4, 8),
+      confusedTilt: 0,
+      lookT: 0,
+      lookDir: 1,
+      path: null,
+      pathIdx: 0,
+      trips: 0,
+      entered: false,
+      reappeared: false,
+      walked: 0,
+    };
+  }
+
+  function kingMoveToward(dt, tx, ty, speed) {
+    const dx = tx - king.x, dy = ty - king.y;
+    const dist = Math.hypot(dx, dy);
+    const step = speed * dt;
+    if (dist > 0.5) {
+      const desired = Math.atan2(dy, dx);
+      let diff = desired - king.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      king.angle += diff * Math.min(1, dt * 8);
+    }
+    if (dist <= step) {
+      king.walked += dist;
+      king.x = tx; king.y = ty;
+      return true;
+    }
+    king.x += (dx / dist) * step;
+    king.y += (dy / dist) * step;
+    king.walked += step;
+    king.animTime += dt * 7.2;
+    king.state = "walk";
+    return false;
+  }
+
+  function kingFollowPathOrTarget(dt, speed) {
+    if (king.path && king.pathIdx < king.path.length) {
+      const p = king.path[king.pathIdx];
+      if (kingMoveToward(dt, p.x, p.y, speed)) king.pathIdx++;
+      return king.pathIdx >= king.path.length && Math.hypot(king.tx - king.x, king.ty - king.y) < 4;
+    }
+    return kingMoveToward(dt, king.tx, king.ty, speed);
+  }
+
+  function startKingPause(confused) {
+    king.state = "idle";
+    king.phase = confused ? "look" : "pause";
+    king.pauseT = confused ? randRange(1.1, 2.4) : randRange(0.5, 1.6);
+    king.lookT = 0;
+    king.lookDir = Math.random() < 0.5 ? -1 : 1;
+  }
+
+  function updateKing(dt) {
+    if (!king || !zones.king) return;
+    const cfg = zones.king;
+    const speed = king.speed;
+
+    if (king.speechT > 0) {
+      king.speechT -= dt;
+      if (king.speechT <= 0) { king.speech = null; king.speechT = 0; }
+    } else if (king.phase !== "inside" && king.alpha > 0.5) {
+      king.speechCd -= dt;
+      if (king.speechCd <= 0) {
+        kingSay();
+        const se = cfg.speechEvery || [10, 18];
+        king.speechCd = randRange(se[0], se[1]);
+      }
+    }
+
+    if (king.phase === "inside") {
+      king.insideT -= dt;
+      king.alpha = 0;
+      king.state = "idle";
+      if (king.insideT <= 0) {
+        king.phase = "exit";
+        king.enterP = 0;
+        king.x = cfg.gateInside[0];
+        king.y = cfg.gateInside[1];
+        king.angle = Math.PI / 2;
+        king.clipGate = true;
+        king.alpha = 0;
+        king.scaleVis = 0.7;
+      }
+      return;
+    }
+
+    if (king.phase === "enter") {
+      const dur = cfg.enterDuration || 1.6;
+      king.enterP += dt / dur;
+      const p = Math.min(1, king.enterP);
+      const g0 = cfg.gate, g1 = cfg.gateInside;
+      king.x = g0[0] + (g1[0] - g0[0]) * p;
+      king.y = g0[1] + (g1[1] - g0[1]) * p;
+      king.angle = -Math.PI / 2;
+      king.state = "walk";
+      king.animTime += dt * 7.2;
+      king.alpha = p < 0.35 ? 1 : Math.max(0, 1 - (p - 0.35) / 0.65);
+      king.scaleVis = 1 - 0.28 * p;
+      king.clipGate = p > 0.12;
+      if (p >= 1) {
+        king.phase = "inside";
+        king.alpha = 0;
+        king.clipGate = false;
+        king.entered = true;
+        king.trips++;
+        const ins = cfg.insideFor || [5, 12];
+        king.insideT = randRange(ins[0], ins[1]);
+        king.speech = null;
+      }
+      return;
+    }
+
+    if (king.phase === "exit") {
+      const dur = cfg.enterDuration || 1.6;
+      king.enterP += dt / dur;
+      const p = Math.min(1, king.enterP);
+      const g0 = cfg.gateInside, g1 = cfg.gate;
+      king.x = g0[0] + (g1[0] - g0[0]) * p;
+      king.y = g0[1] + (g1[1] - g0[1]) * p;
+      king.angle = Math.PI / 2;
+      king.state = "walk";
+      king.animTime += dt * 7.2;
+      king.alpha = Math.min(1, p / 0.7);
+      king.scaleVis = 0.72 + 0.28 * p;
+      king.clipGate = p < 0.85;
+      if (p >= 1) {
+        king.phase = "wander";
+        king.alpha = 1;
+        king.scaleVis = 1;
+        king.clipGate = false;
+        king.reappeared = true;
+        const ve = cfg.visitEvery || [20, 40];
+        king.visitT = randRange(ve[0], ve[1]);
+        startKingPause(true);
+        if (Math.random() < 0.7) kingSay("Hmm… šel jsem ven, nebo dovnitř?");
+      }
+      return;
+    }
+
+    // visit timer only while outside
+    king.visitT -= dt;
+    if (king.visitT <= 0 && king.phase !== "to_gate") {
+      king.phase = "to_gate";
+      kingSetWalkTarget(cfg.gate[0], cfg.gate[1]);
+    }
+
+    if (king.phase === "to_gate") {
+      const arrived = kingFollowPathOrTarget(dt, speed * 1.05);
+      if (arrived || Math.hypot(king.x - cfg.gate[0], king.y - cfg.gate[1]) < 6) {
+        king.x = cfg.gate[0];
+        king.y = cfg.gate[1];
+        king.phase = "enter";
+        king.enterP = 0;
+        king.angle = -Math.PI / 2;
+      }
+      return;
+    }
+
+    if (king.phase === "pause" || king.phase === "look") {
+      king.state = "idle";
+      king.pauseT -= dt;
+      king.animTime += dt * 2.2;
+      if (king.phase === "look") {
+        // confused looking left / right
+        king.lookT += dt;
+        const period = 0.7;
+        if (king.lookT > period) {
+          king.lookT = 0;
+          king.lookDir *= -1;
+        }
+        const targetAng = king.lookDir < 0 ? Math.PI : 0;
+        let diff = targetAng - king.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        king.angle += diff * Math.min(1, dt * 6);
+        king.confusedTilt = Math.sin(king.animTime * 1.7) * 0.07;
+      } else {
+        king.confusedTilt *= Math.max(0, 1 - dt * 3);
+      }
+      if (king.pauseT <= 0) {
+        king.confusedTilt = 0;
+        const t = pickKingWanderTarget();
+        king.phase = "wander";
+        kingSetWalkTarget(t.x, t.y);
+        // occasional mid-plan reversal: walk a bit then turn back
+        king.maybeReverse = Math.random() < 0.28;
+        king.reverseAt = randRange(0.35, 0.7);
+        king.segStartX = king.x;
+        king.segStartY = king.y;
+        king.segLen = Math.hypot(t.x - king.x, t.y - king.y);
+      }
+      return;
+    }
+
+    // wander walk
+    if (king.maybeReverse && king.segLen > 1) {
+      const done = Math.hypot(king.x - king.segStartX, king.y - king.segStartY) / king.segLen;
+      if (done >= king.reverseAt) {
+        king.maybeReverse = false;
+        // turn around and go back toward start, then pause confused
+        kingSetWalkTarget(king.segStartX, king.segStartY);
+        king.phase = "wander";
+        king.afterReversePause = true;
+      }
+    }
+    const arrived = kingFollowPathOrTarget(dt, speed);
+    if (arrived) {
+      if (king.afterReversePause) {
+        king.afterReversePause = false;
+        startKingPause(true);
+      } else {
+        startKingPause(Math.random() < 0.55);
+      }
+    }
+  }
+
   function spawnDust(x, y, isRun) {
     const count = isRun ? 2 : 1;
     for (let i = 0; i < count; i++) {
@@ -1000,10 +1492,12 @@
 
   function update(dt) {
     if (!meta) return;
-    if (dt > 0.001) fpsAvg = fpsAvg * 0.92 + (1 / dt) * 0.08;
+    dt *= timeScale;
+    if (dt > 0.001) fpsAvg = fpsAvg * 0.92 + (1 / (dt / timeScale)) * 0.08;
 
     updateHero(dt);
     updateGuards(dt);
+    updateKing(dt);
 
     if (camera.follow) {
       const lerp = 1 - Math.exp(-dt * 6.5);
@@ -1073,6 +1567,29 @@
       ctx.stroke();
     }
     ctx.restore();
+
+    if (zones.king) {
+      const p = zones.king.wander;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p[0][0], p[0][1]);
+      for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(245, 197, 66, 0.18)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(245, 197, 66, 0.95)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("👑 Král – bloudění", p[0][0] + 8, p[0][1] + 18);
+      const g = zones.king.gate;
+      ctx.fillStyle = "#f5c542";
+      ctx.beginPath();
+      ctx.arc(g[0], g[1], 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // --- Main Render Loop ---
@@ -1174,6 +1691,13 @@
       }),
     });
 
+    if (king && king.alpha > 0.01) {
+      drawList.push({
+        sortY: king.y,
+        draw: () => drawKing(),
+      });
+    }
+
     for (const g of guards) {
       // Frustum cull offscreen guards for high FPS
       if (Math.abs(g.x - camera.x) > halfW + 140 || Math.abs(g.y - camera.y) > halfH + 160) continue;
@@ -1193,6 +1717,8 @@
     }
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.draw();
+    drawGateOcclusion();
+    drawKingLabels();
 
     // 8. Ambient lantern fireflies
     for (const f of fireflies) {
@@ -1215,6 +1741,17 @@
 
     const sx = mw / meta.worldW;
     const sy = mh / meta.worldH;
+
+    // King as a gold dot (hidden while inside the castle)
+    if (king && king.phase !== "inside") {
+      miniCtx.fillStyle = "#f5c542";
+      miniCtx.beginPath();
+      miniCtx.arc(king.x * sx, king.y * sy, 3.4, 0, Math.PI * 2);
+      miniCtx.fill();
+      miniCtx.strokeStyle = "#5a3b08";
+      miniCtx.lineWidth = 1;
+      miniCtx.stroke();
+    }
 
     // Elf Guards as crisp small red dots on minimap
     miniCtx.fillStyle = "#ef4444";
@@ -1261,6 +1798,8 @@
   canvas.addEventListener("mousemove", (e) => {
     if (isPanning || !zones) { hoverHint.classList.add("hidden"); return; }
     const w = screenToWorld(e.clientX, e.clientY);
+    mouseWorld.x = w.x; mouseWorld.y = w.y; mouseWorld.inside = true;
+    hoverKing = Boolean(king && king.alpha > 0.2 && Math.hypot(w.x - king.x, (w.y - king.y) + king.heightWorld * 0.45) < 46);
     const hit = findZoneAt(w.x, w.y);
     if (hit && hit.kind === "jumpable") {
       hoverHint.textContent = "⤴ Vyskočit · " + hit.zone.name;
@@ -1459,6 +1998,7 @@
     }
     rasterizeZonesIntoGroundGrid();
     initGuards();
+    initKing();
 
     hero.x = meta.start.x;
     hero.y = meta.start.y;
@@ -1490,6 +2030,7 @@
       loadImage("assets/goblin/idle_crossed.webp"),
       loadRigParts("goblin_parts", Object.keys(rigMeta.goblin), goblinParts),
       loadRigParts("guard_parts", Object.keys(rigMeta.guard), guardParts),
+      rigMeta.king ? loadRigParts("king_parts", Object.keys(rigMeta.king), kingParts) : Promise.resolve(),
     ]);
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
@@ -1533,6 +2074,13 @@
           queueLen: hero.actionQueue.length,
         },
         guards: guards.map((g) => ({ id: g.id, pair: g.pair, x: g.x, y: g.y, state: g.state })),
+        king: king ? {
+          x: king.x, y: king.y, state: king.state, phase: king.phase,
+          alpha: king.alpha, visible: king.alpha > 0.05 && king.phase !== "inside",
+          speech: king.speech, trips: king.trips, entered: king.entered, reappeared: king.reappeared,
+          walked: king.walked, angle: king.angle, visitT: king.visitT, name: king.name,
+        } : null,
+        timeScale,
         camera: { x: camera.x, y: camera.y, zoom: camera.zoom, follow: camera.follow },
         zones: {
           blocked: zones.blocked.length,
@@ -1548,6 +2096,9 @@
       toggleDebugZones: (v) => toggleDebugZones(v),
       commandMove: (wx, wy, mode = "walk") => commandHeroMove(wx, wy, mode),
       worldToScreen,
+      setTimeScale: (v) => { timeScale = clamp(Number(v) || 1, 0.1, 20); },
+      kingGoToGate: () => { if (king && king.phase !== "inside" && king.phase !== "enter" && king.phase !== "exit") { king.phase = "to_gate"; kingSetWalkTarget(zones.king.gate[0], zones.king.gate[1]); } },
+      kingSay: (t) => { if (king) kingSay(t); },
     };
 
     let lastTs = performance.now();
