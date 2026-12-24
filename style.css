@@ -8,6 +8,8 @@
   --muted: #bfa988;
   --emerald: #6ee7a8;
   --amber: #fbbf24;
+  --sky: #7dd3fc;
+  --violet: #c4b5fd;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
@@ -39,6 +41,33 @@ html, body, #app {
 
 #gameCanvas.panning {
   cursor: grabbing;
+}
+
+/* Hover traversal hint */
+.hover-hint {
+  position: fixed;
+  pointer-events: none;
+  z-index: 40;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: rgba(22, 16, 12, 0.92);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  transform: translate(14px, -28px);
+  white-space: nowrap;
+}
+
+.hover-hint.hint-climb {
+  border-color: var(--sky);
+  color: #bae6fd;
+}
+
+.hover-hint.hidden {
+  display: none;
 }
 
 /* Shared medieval carved-wood & antique gold panel */
@@ -85,7 +114,7 @@ html, body, #app {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 102px;
+  min-width: 106px;
 }
 
 .hero-title {
@@ -115,7 +144,7 @@ html, body, #app {
   letter-spacing: 0.03em;
   width: fit-content;
   border: 1px solid rgba(255,255,255,0.12);
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
 }
 
 .state-dot {
@@ -140,6 +169,18 @@ html, body, #app {
   background: rgba(251, 191, 36, 0.2);
   color: var(--amber);
   border-color: rgba(251, 191, 36, 0.5);
+}
+
+.state-jump {
+  background: rgba(196, 181, 253, 0.2);
+  color: var(--violet);
+  border-color: rgba(196, 181, 253, 0.5);
+}
+
+.state-climb {
+  background: rgba(125, 211, 252, 0.2);
+  color: var(--sky);
+  border-color: rgba(125, 211, 252, 0.5);
 }
 
 /* Top-center District Plaque */
@@ -209,6 +250,16 @@ html, body, #app {
   transition: background 0.15s, transform 0.1s;
 }
 
+.icon-btn-sm {
+  font-size: 13px;
+}
+
+.icon-btn.active {
+  background: rgba(125, 211, 252, 0.28);
+  border-color: var(--sky);
+  color: #e0f2fe;
+}
+
 .icon-btn:hover {
   background: rgba(214, 173, 96, 0.24);
 }
@@ -239,9 +290,9 @@ html, body, #app {
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
-  max-width: 520px;
+  max-width: 600px;
 }
 
 .hint-pill strong {
@@ -283,8 +334,8 @@ html, body, #app {
   justify-content: space-between;
   padding: 0 4px;
   font-family: "Cinzel", Georgia, serif;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 10px;
+  letter-spacing: 0.12em;
   color: var(--gold);
 }
 
@@ -293,7 +344,7 @@ html, body, #app {
   border: 1px solid var(--gold-dim);
   border-radius: 4px;
   padding: 1px 5px;
-  font-size: 9px;
+  font-size: 8.5px;
   color: var(--gold-bright);
 }
 
@@ -413,8 +464,8 @@ html, body, #app {
     width: 132px;
     height: 88px;
   }
-  .hint-pill {
-    display: none;
+  .hint-pill, .hover-hint {
+    display: none !important;
   }
   .icon-btn {
     width: 32px;
@@ -438,4 +489,10 @@ html, body, #app {
   .hero-sub {
     display: none;
   }
+}
+
+@media (max-width: 480px) {
+  #btnZones { display: none; }
+  .zoom-bar { padding: 4px 6px; gap: 2px; }
+  .zoom-label { min-width: 38px; font-size: 11.5px; }
 }

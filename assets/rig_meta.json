@@ -1,0 +1,94 @@
+{
+  "goblin": {
+    "stand_front": {
+      "w": 128,
+      "h": 192,
+      "hipY": 113,
+      "hipXL": 41,
+      "hipXR": 97,
+      "isSide": false
+    },
+    "stand_right": {
+      "w": 95,
+      "h": 192,
+      "hipY": 115,
+      "hipXL": 44,
+      "hipXR": 44,
+      "isSide": true
+    },
+    "stand_back": {
+      "w": 136,
+      "h": 192,
+      "hipY": 121,
+      "hipXL": 39,
+      "hipXR": 97,
+      "isSide": false
+    },
+    "stand_left": {
+      "w": 99,
+      "h": 192,
+      "hipY": 115,
+      "hipXL": 52,
+      "hipXR": 52,
+      "isSide": true
+    },
+    "stand_fr": {
+      "w": 128,
+      "h": 192,
+      "hipY": 113,
+      "hipXL": 34,
+      "hipXR": 88,
+      "isSide": false
+    },
+    "run_right": {
+      "w": 182,
+      "h": 192,
+      "hipY": 109,
+      "hipXL": 62,
+      "hipXR": 105,
+      "isSide": false
+    },
+    "lunge_front": {
+      "w": 178,
+      "h": 192,
+      "hipY": 111,
+      "hipXL": 65,
+      "hipXR": 107,
+      "isSide": false
+    }
+  },
+  "guard": {
+    "stand_front": {
+      "w": 113,
+      "h": 216,
+      "hipY": 134,
+      "hipXL": 40,
+      "hipXR": 78,
+      "isSide": false
+    },
+    "stand_fr": {
+      "w": 99,
+      "h": 216,
+      "hipY": 134,
+      "hipXL": 35,
+      "hipXR": 65,
+      "isSide": false
+    },
+    "stand_back": {
+      "w": 111,
+      "h": 216,
+      "hipY": 134,
+      "hipXL": 32,
+      "hipXR": 69,
+      "isSide": false
+    },
+    "stand_right": {
+      "w": 104,
+      "h": 216,
+      "hipY": 138,
+      "hipXL": 32,
+      "hipXR": 63,
+      "isSide": false
+    }
+  }
+}

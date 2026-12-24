@@ -1,0 +1,888 @@
+{
+  "version": 2,
+  "blocked": [
+    {
+      "id": "citadel_keep",
+      "name": "Citadela – hlavní hrad",
+      "poly": [
+        [
+          900,
+          170
+        ],
+        [
+          1660,
+          170
+        ],
+        [
+          1660,
+          445
+        ],
+        [
+          900,
+          445
+        ]
+      ]
+    },
+    {
+      "id": "garrison_hall",
+      "name": "Kasárna – severní budova",
+      "poly": [
+        [
+          2280,
+          190
+        ],
+        [
+          2790,
+          190
+        ],
+        [
+          2790,
+          465
+        ],
+        [
+          2280,
+          465
+        ]
+      ]
+    },
+    {
+      "id": "cathedral_nave",
+      "name": "Velký chrám – budova",
+      "poly": [
+        [
+          2960,
+          170
+        ],
+        [
+          3760,
+          170
+        ],
+        [
+          3760,
+          590
+        ],
+        [
+          2960,
+          590
+        ]
+      ]
+    },
+    {
+      "id": "smithy_forge",
+      "name": "Kovárna",
+      "poly": [
+        [
+          780,
+          850
+        ],
+        [
+          1240,
+          850
+        ],
+        [
+          1240,
+          1110
+        ],
+        [
+          780,
+          1110
+        ]
+      ]
+    },
+    {
+      "id": "guildhall_bldg",
+      "name": "Radnice",
+      "poly": [
+        [
+          1270,
+          860
+        ],
+        [
+          1620,
+          860
+        ],
+        [
+          1620,
+          1115
+        ],
+        [
+          1270,
+          1115
+        ]
+      ]
+    },
+    {
+      "id": "guildhall_stalls",
+      "name": "Tržní stánky",
+      "poly": [
+        [
+          1870,
+          980
+        ],
+        [
+          2250,
+          980
+        ],
+        [
+          2250,
+          1155
+        ],
+        [
+          1870,
+          1155
+        ]
+      ]
+    },
+    {
+      "id": "guildhall_sw_stall",
+      "name": "Červený stánek",
+      "poly": [
+        [
+          1330,
+          1295
+        ],
+        [
+          1575,
+          1295
+        ],
+        [
+          1575,
+          1455
+        ],
+        [
+          1330,
+          1455
+        ]
+      ]
+    },
+    {
+      "id": "temple_north_house",
+      "name": "Měšťanský dům",
+      "poly": [
+        [
+          2190,
+          855
+        ],
+        [
+          2570,
+          855
+        ],
+        [
+          2570,
+          1075
+        ],
+        [
+          2190,
+          1075
+        ]
+      ]
+    },
+    {
+      "id": "temple_se_house",
+      "name": "Dům u náměstí",
+      "poly": [
+        [
+          2830,
+          1275
+        ],
+        [
+          3120,
+          1275
+        ],
+        [
+          3120,
+          1475
+        ],
+        [
+          2830,
+          1475
+        ]
+      ]
+    },
+    {
+      "id": "bear_tavern_bldg",
+      "name": "Hostinec U Medvěda",
+      "poly": [
+        [
+          3640,
+          840
+        ],
+        [
+          4140,
+          840
+        ],
+        [
+          4140,
+          1175
+        ],
+        [
+          3640,
+          1175
+        ]
+      ]
+    },
+    {
+      "id": "bear_tavern_stall",
+      "name": "Stánek U Medvěda",
+      "poly": [
+        [
+          3870,
+          1285
+        ],
+        [
+          4130,
+          1285
+        ],
+        [
+          4130,
+          1470
+        ],
+        [
+          3870,
+          1470
+        ]
+      ]
+    },
+    {
+      "id": "statue_nw_houses",
+      "name": "Domy u Sochařské brány",
+      "poly": [
+        [
+          840,
+          1520
+        ],
+        [
+          1350,
+          1520
+        ],
+        [
+          1350,
+          1765
+        ],
+        [
+          840,
+          1765
+        ]
+      ]
+    },
+    {
+      "id": "lion_north_tavern",
+      "name": "Krčma u Lvího náměstí",
+      "poly": [
+        [
+          1770,
+          1535
+        ],
+        [
+          2090,
+          1535
+        ],
+        [
+          2090,
+          1765
+        ],
+        [
+          1770,
+          1765
+        ]
+      ]
+    },
+    {
+      "id": "harbor_warehouse",
+      "name": "Přístavní skladiště",
+      "poly": [
+        [
+          2480,
+          2170
+        ],
+        [
+          2850,
+          2170
+        ],
+        [
+          2850,
+          2430
+        ],
+        [
+          2480,
+          2430
+        ]
+      ]
+    },
+    {
+      "id": "ballista_se_tower",
+      "name": "Balistová věž",
+      "poly": [
+        [
+          3540,
+          2245
+        ],
+        [
+          3820,
+          2245
+        ],
+        [
+          3820,
+          2560
+        ],
+        [
+          3540,
+          2560
+        ]
+      ]
+    }
+  ],
+  "jumpable": [
+    {
+      "id": "radnicni_medvedi_kasna",
+      "name": "Medvědí kašna (okraj)",
+      "height": 26,
+      "poly": [
+        [
+          1640,
+          1145
+        ],
+        [
+          1915,
+          1145
+        ],
+        [
+          1915,
+          1345
+        ],
+        [
+          1640,
+          1345
+        ]
+      ]
+    },
+    {
+      "id": "chramova_kasna",
+      "name": "Chrámová kašna (okraj)",
+      "height": 26,
+      "poly": [
+        [
+          2425,
+          1140
+        ],
+        [
+          2675,
+          1140
+        ],
+        [
+          2675,
+          1325
+        ],
+        [
+          2425,
+          1325
+        ]
+      ]
+    },
+    {
+      "id": "lvi_kasna",
+      "name": "Lví kašna (okraj)",
+      "height": 26,
+      "poly": [
+        [
+          2190,
+          1850
+        ],
+        [
+          2455,
+          1850
+        ],
+        [
+          2455,
+          2045
+        ],
+        [
+          2190,
+          2045
+        ]
+      ]
+    },
+    {
+      "id": "socharska_kasna",
+      "name": "Sochařská kašna (okraj)",
+      "height": 28,
+      "poly": [
+        [
+          1250,
+          1775
+        ],
+        [
+          1485,
+          1775
+        ],
+        [
+          1485,
+          1970
+        ],
+        [
+          1250,
+          1970
+        ]
+      ]
+    },
+    {
+      "id": "kovarska_studna",
+      "name": "Kovářská studna",
+      "height": 28,
+      "poly": [
+        [
+          450,
+          1225
+        ],
+        [
+          675,
+          1225
+        ],
+        [
+          675,
+          1435
+        ],
+        [
+          450,
+          1435
+        ]
+      ]
+    },
+    {
+      "id": "kovarsky_voz",
+      "name": "Dřevěný vůz",
+      "height": 26,
+      "poly": [
+        [
+          895,
+          1370
+        ],
+        [
+          1105,
+          1370
+        ],
+        [
+          1105,
+          1495
+        ],
+        [
+          895,
+          1495
+        ]
+      ]
+    },
+    {
+      "id": "trzni_voz",
+      "name": "Tržní vůz",
+      "height": 28,
+      "poly": [
+        [
+          1525,
+          1965
+        ],
+        [
+          1715,
+          1965
+        ],
+        [
+          1715,
+          2100
+        ],
+        [
+          1525,
+          2100
+        ]
+      ]
+    },
+    {
+      "id": "kasarna_slama",
+      "name": "Balíky slámy",
+      "height": 24,
+      "poly": [
+        [
+          2275,
+          745
+        ],
+        [
+          2445,
+          745
+        ],
+        [
+          2445,
+          865
+        ],
+        [
+          2275,
+          865
+        ]
+      ]
+    },
+    {
+      "id": "stoly_u_medveda",
+      "name": "Lavice a stoly U Medvěda",
+      "height": 22,
+      "poly": [
+        [
+          3585,
+          1215
+        ],
+        [
+          3835,
+          1215
+        ],
+        [
+          3835,
+          1365
+        ],
+        [
+          3585,
+          1365
+        ]
+      ]
+    },
+    {
+      "id": "pristavni_bedny",
+      "name": "Přístavní bedny",
+      "height": 26,
+      "poly": [
+        [
+          2515,
+          2485
+        ],
+        [
+          2735,
+          2485
+        ],
+        [
+          2735,
+          2645
+        ],
+        [
+          2515,
+          2645
+        ]
+      ]
+    }
+  ],
+  "climbable": [
+    {
+      "id": "hradby_radnicni_brana",
+      "name": "Hradby u Radniční brány",
+      "height": 54,
+      "poly": [
+        [
+          1485,
+          1535
+        ],
+        [
+          1845,
+          1535
+        ],
+        [
+          1845,
+          1685
+        ],
+        [
+          1485,
+          1685
+        ]
+      ]
+    },
+    {
+      "id": "hradby_lvi_zed",
+      "name": "Hradba u Lvího náměstí",
+      "height": 52,
+      "poly": [
+        [
+          2370,
+          1445
+        ],
+        [
+          2715,
+          1445
+        ],
+        [
+          2715,
+          1585
+        ],
+        [
+          2370,
+          1585
+        ]
+      ]
+    },
+    {
+      "id": "hradby_citadela",
+      "name": "Hradby Citadely",
+      "height": 60,
+      "poly": [
+        [
+          930,
+          455
+        ],
+        [
+          1650,
+          455
+        ],
+        [
+          1650,
+          585
+        ],
+        [
+          930,
+          585
+        ]
+      ]
+    },
+    {
+      "id": "hradby_vychodni",
+      "name": "Východní městská hradba",
+      "height": 54,
+      "poly": [
+        [
+          3430,
+          1630
+        ],
+        [
+          3775,
+          1630
+        ],
+        [
+          3775,
+          1830
+        ],
+        [
+          3430,
+          1830
+        ]
+      ]
+    },
+    {
+      "id": "hradby_pristavni",
+      "name": "Hradby Přístavní brány",
+      "height": 56,
+      "poly": [
+        [
+          1515,
+          2270
+        ],
+        [
+          1915,
+          2270
+        ],
+        [
+          1915,
+          2415
+        ],
+        [
+          1515,
+          2415
+        ]
+      ]
+    },
+    {
+      "id": "hradby_balisty",
+      "name": "Ochoz u Mostu s balistami",
+      "height": 50,
+      "poly": [
+        [
+          2750,
+          2160
+        ],
+        [
+          3030,
+          2160
+        ],
+        [
+          3030,
+          2350
+        ],
+        [
+          2750,
+          2350
+        ]
+      ]
+    }
+  ],
+  "guards": [
+    {
+      "id": "guard_p1a",
+      "name": "Elfský strážný",
+      "pair": "central",
+      "speed": 74,
+      "pause": 1.6,
+      "waypoints": [
+        [
+          1970,
+          1260
+        ],
+        [
+          2355,
+          1265
+        ]
+      ]
+    },
+    {
+      "id": "guard_p1b",
+      "name": "Elfský strážný",
+      "pair": "central",
+      "speed": 74,
+      "pause": 1.6,
+      "waypoints": [
+        [
+          1970,
+          1296
+        ],
+        [
+          2355,
+          1301
+        ]
+      ]
+    },
+    {
+      "id": "guard_p2a",
+      "name": "Elfský strážný",
+      "pair": "citadel",
+      "speed": 70,
+      "pause": 1.9,
+      "waypoints": [
+        [
+          1150,
+          670
+        ],
+        [
+          1540,
+          645
+        ]
+      ]
+    },
+    {
+      "id": "guard_p2b",
+      "name": "Elfský strážný",
+      "pair": "citadel",
+      "speed": 70,
+      "pause": 1.9,
+      "waypoints": [
+        [
+          1155,
+          704
+        ],
+        [
+          1545,
+          679
+        ]
+      ]
+    },
+    {
+      "id": "guard_p3a",
+      "name": "Elfský strážný",
+      "pair": "ballista",
+      "speed": 72,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          3065,
+          2595
+        ],
+        [
+          3425,
+          2365
+        ]
+      ]
+    },
+    {
+      "id": "guard_p3b",
+      "name": "Elfský strážný",
+      "pair": "ballista",
+      "speed": 72,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          3092,
+          2622
+        ],
+        [
+          3452,
+          2392
+        ]
+      ]
+    },
+    {
+      "id": "guard_s1",
+      "name": "Elfský strážný",
+      "pair": null,
+      "speed": 72,
+      "pause": 1.4,
+      "loop": true,
+      "waypoints": [
+        [
+          2020,
+          640
+        ],
+        [
+          2380,
+          555
+        ],
+        [
+          2530,
+          715
+        ],
+        [
+          2140,
+          775
+        ]
+      ]
+    },
+    {
+      "id": "guard_s2",
+      "name": "Elfský strážný",
+      "pair": null,
+      "speed": 68,
+      "pause": 2,
+      "waypoints": [
+        [
+          2950,
+          735
+        ],
+        [
+          3410,
+          835
+        ]
+      ]
+    },
+    {
+      "id": "guard_s3",
+      "name": "Elfský strážný",
+      "pair": null,
+      "speed": 70,
+      "pause": 1.7,
+      "waypoints": [
+        [
+          1080,
+          1945
+        ],
+        [
+          1460,
+          2065
+        ]
+      ]
+    },
+    {
+      "id": "guard_s4",
+      "name": "Elfský strážný",
+      "pair": null,
+      "speed": 70,
+      "pause": 1.8,
+      "waypoints": [
+        [
+          1975,
+          2445
+        ],
+        [
+          2375,
+          2555
+        ]
+      ]
+    }
+  ]
+}
