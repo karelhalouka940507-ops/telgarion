@@ -1,0 +1,110 @@
+/* v8 PWA: instalace, aktualizace, verze */
+.hidden { display: none !important; }
+
+.loading-icon {
+  width: 96px; height: 96px; border-radius: 22px;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.6), 0 0 0 1.5px rgba(214,173,96,0.45);
+  margin-bottom: 12px;
+}
+.loading-sub { font-family: "Cinzel", Georgia, serif; font-size: 12px; letter-spacing: 0.14em; color: var(--muted, #bfa988); margin: -4px 0 10px; text-transform: uppercase; }
+
+.pwa-install-fab {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 118px);
+  z-index: 31;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px;
+  color: #1d1408;
+  background: linear-gradient(180deg, #f2cf83, #c99a4a);
+  border: 1px solid #f6dfa6;
+  border-radius: 10px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+}
+.pwa-install-fab:hover { filter: brightness(1.08); }
+
+.app-version-badge {
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(4px, env(safe-area-inset-bottom));
+  z-index: 25;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 10px; letter-spacing: 0.08em;
+  color: rgba(242, 207, 131, 0.7);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.pwa-map-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.pwa-dl-link { text-decoration: none; display: inline-block; }
+.pwa-version-line { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted, #bfa988); letter-spacing: 0.06em; }
+
+.upd-toast {
+  position: fixed;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 8px);
+  z-index: 200;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px 10px 16px;
+  background: rgba(24, 18, 14, 0.96);
+  border: 1.5px solid #d6ad60;
+  border-radius: 12px;
+  color: #f1e4c6;
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  max-width: 94vw;
+  animation: updIn 0.35s ease;
+}
+@keyframes updIn { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.upd-toast button {
+  font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 13px;
+  color: #1d1408; background: linear-gradient(180deg, #f2cf83, #c99a4a);
+  border: 1px solid #f6dfa6; border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
+}
+.upd-toast .upd-close { background: none; border: none; color: #bfa988; font-size: 18px; padding: 2px 6px; }
+
+.install-modal {
+  position: fixed; inset: 0; z-index: 210;
+  background: rgba(0,0,0,0.62);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.install-sheet {
+  width: min(460px, 94vw); max-height: 92vh; overflow: auto;
+  background: rgba(28, 21, 15, 0.98);
+  border: 1.5px solid rgba(214,173,96,0.55);
+  border-radius: 16px;
+  padding: 20px 22px;
+  color: #f1e4c6;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.7);
+  font-family: "Crimson Pro", Georgia, serif;
+  font-size: 16px;
+}
+.install-sheet h3 { font-family: "Cinzel", Georgia, serif; color: #f2cf83; font-size: 18px; margin-bottom: 10px; text-align: center; }
+.install-sheet ol { padding-left: 22px; line-height: 1.5; }
+.install-sheet li { margin: 4px 0; }
+.install-sheet p { margin: 8px 0; color: #bfa988; }
+.install-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.install-actions button, .install-actions a {
+  font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 13px;
+  color: #1d1408; background: linear-gradient(180deg, #f2cf83, #c99a4a);
+  border: 1px solid #f6dfa6; border-radius: 8px; padding: 8px 14px; cursor: pointer; text-decoration: none;
+}
+.install-actions .secondary { background: none; color: #f2cf83; border-color: rgba(214,173,96,0.5); }
+
+@media (max-width: 720px), (max-height: 450px) {
+  .pwa-install-fab {
+    top: auto;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px);
+    left: max(10px, env(safe-area-inset-left));
+    padding: 6px 9px; font-size: 11px;
+  }
+  .loading-icon { width: 72px; height: 72px; }
+}
+@media (max-height: 450px) {
+  .pwa-install-fab .pwa-install-label { display: none; }
+  .upd-toast { font-size: 14px; padding: 7px 10px 7px 12px; }
+}

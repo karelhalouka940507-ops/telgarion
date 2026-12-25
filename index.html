@@ -3,11 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Grumpstone: Telgarion — Demo v7</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
+  <title>Grumpstone: Offline kampaň — Demo v8</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#1a140e" />
+  <meta name="application-name" content="GS Kampaň" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GS Kampaň" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" href="icons/favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pwa.css" />
 </head>
 <body>
   <div id="app">
@@ -19,8 +28,9 @@
     <!-- Loading veil -->
     <div id="loadingOverlay" class="loading-overlay">
       <div class="loading-card">
-        <div class="loading-crest">⚔</div>
-        <h1>GRUMPSTONE: TELGARION</h1>
+        <img class="loading-icon" src="icons/icon-192.png" alt="" width="96" height="96" />
+        <h1>GRUMPSTONE: OFFLINE KAMPAŇ</h1>
+        <div class="loading-sub">Demo v8 · Telgarion</div>
         <p id="loadingText">Načítání města Telgarion, elfských stráží a krále…</p>
         <div class="loading-bar"><div id="loadingFill" class="loading-fill"></div></div>
       </div>
@@ -128,6 +138,11 @@
         <div class="map-picker-gallery-row">
           <button id="btnNpcGalleryFromMaps" class="npc-gal-open-btn" type="button">📜 Galerie NPC (Bestiář) · 5 nachystaných postav pro mise</button>
         </div>
+        <div class="map-picker-gallery-row pwa-map-row">
+          <button id="btnInstallAppMaps" class="npc-gal-open-btn pwa-install hidden" type="button">📲 Nainstalovat aplikaci</button>
+          <a class="npc-gal-open-btn pwa-dl-link" href="download/">⬇ Stáhnout aplikaci (Android APK)</a>
+        </div>
+        <div class="pwa-version-line">Grumpstone: Offline kampaň · <span class="app-version">Demo v8</span></div>
       </div>
     </div>
 
@@ -195,7 +210,7 @@
     <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
       <div class="minimap-header">
         <span id="minimapTitle">TELGARION</span>
-        <span class="demo-tag">v7 · 3 MAPY</span>
+        <span class="demo-tag">Demo v8 · 3 MAPY</span>
       </div>
       <canvas id="minimapCanvas" width="216" height="144"></canvas>
     </aside>
@@ -232,6 +247,13 @@
       </div>
     </div>
 
+  <!-- v8 PWA: instalace + offline + aktualizace -->
+  <button id="btnInstallApp" class="hud-panel pwa-install pwa-install-fab hidden" type="button" title="Nainstalovat aplikaci" aria-label="Nainstalovat aplikaci">
+    <span aria-hidden="true">📲</span><span class="pwa-install-label">Nainstalovat aplikaci</span>
+  </button>
+  <div id="appVersionBadge" class="app-version-badge" aria-hidden="true">Demo v8</div>
+
   <script src="game.js"></script>
+  <script src="pwa.js"></script>
 </body>
 </html>

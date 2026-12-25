@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stáhnout aplikaci – Grumpstone: Offline kampaň</title>
+  <meta name="theme-color" content="#1a140e" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../assets/fonts/fonts.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at center, #201a14 0%, #0d0f0d 100%); color: #f1e4c6; font-family: "Crimson Pro", Georgia, serif; font-size: 17px; padding: 24px 16px 40px; }
+    main { max-width: 760px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 18px; }
+    header img { width: 128px; height: 128px; border-radius: 28px; box-shadow: 0 8px 28px rgba(0,0,0,.65), 0 0 0 1.5px rgba(214,173,96,.45); }
+    h1 { font-family: "Cinzel", Georgia, serif; color: #f2cf83; font-size: 26px; letter-spacing: .08em; margin: 14px 0 4px; }
+    .ver { color: #bfa988; letter-spacing: .1em; font-size: 14px; text-transform: uppercase; }
+    section { background: rgba(24,18,14,.92); border: 1.5px solid rgba(214,173,96,.35); border-radius: 16px; padding: 18px 22px; margin: 14px 0; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+    h2 { font-family: "Cinzel", Georgia, serif; color: #f2cf83; font-size: 19px; margin: 0 0 8px; }
+    ol { padding-left: 22px; line-height: 1.55; margin: 6px 0; }
+    p { line-height: 1.5; margin: 6px 0; }
+    .muted { color: #bfa988; }
+    .btn { display: inline-block; font-family: "Cinzel", Georgia, serif; font-weight: 700; font-size: 16px; color: #1d1408; background: linear-gradient(180deg, #f2cf83, #c99a4a); border: 1px solid #f6dfa6; border-radius: 10px; padding: 12px 22px; text-decoration: none; margin: 8px 6px 4px 0; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+    .btn.secondary { background: none; color: #f2cf83; border-color: rgba(214,173,96,.55); }
+    .center { text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../icons/icon-512.png" alt="Ikona Grumpstone: Offline kampaň" width="128" height="128" />
+      <h1>GRUMPSTONE: OFFLINE KAMPAŇ</h1>
+      <div class="ver">Demo v8 · izometrické RPG</div>
+    </header>
+
+    <section class="center">
+      <h2>🤖 Android – instalační soubor APK</h2>
+      <p>Stáhni APK a nainstaluj ho. Aplikace se jmenuje <b>GS Kampaň</b> a sama si načítá nejnovější verzi z webu, takže ji nemusíš instalovat znovu při každé úpravě.</p>
+      <a class="btn" id="apkBtn" href="grumpstone-kampan.apk" download>⬇ Stáhnout APK (<span id="apkSize">0,7 MB</span>)</a>
+      <a class="btn secondary" href="../">▶ Hrát v prohlížeči</a>
+      <p class="muted" style="font-size:15px">Po stažení otevři soubor. Když se Android zeptá, povol <b>instalaci z tohoto zdroje</b> (prohlížeč nebo Správce souborů). Pokud Play Protect upozorní na neznámého vývojáře, zvol <b>Přesto nainstalovat</b> / <b>Další podrobnosti → Přesto nainstalovat</b>.</p>
+    </section>
+
+    <section>
+      <h2>📲 Android – instalace z Chromu (bez APK)</h2>
+      <ol>
+        <li>Otevři <a href="../" style="color:#f2cf83">hru</a> v <b>Chrome</b>.</li>
+        <li>Klepni na tlačítko <b>📲 Nainstalovat aplikaci</b>, nebo v nabídce <b>⋮</b> zvol <b>Nainstalovat aplikaci</b> / <b>Přidat na plochu</b>.</li>
+        <li>Potvrď <b>Instalovat</b>. Na ploše se objeví ikona <b>GS Kampaň</b>.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>🍏 iPhone / iPad</h2>
+      <ol>
+        <li>Otevři <a href="../" style="color:#f2cf83">hru</a> v <b>Safari</b>.</li>
+        <li>Klepni na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li>
+        <li>Vyber <b>Přidat na plochu</b> a potvrď <b>Přidat</b>.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>🔄 Aktualizace a hraní bez internetu</h2>
+      <p>Při prvním spuštění s internetem se celá kampaň (všechny 3 mapy, hrdinové i NPC) uloží do telefonu. Pak jde hrát i bez připojení.</p>
+      <p>Když vyjde nová verze, aplikace ji na pozadí stáhne a ukáže hlášku <b>„Nová verze kampaně je připravená – 🔄 Aktualizovat“</b>. Klepnutím se hra přepne na novou verzi. Číslo verze je vlevo dole (<b>Demo v8</b>).</p>
+    </section>
+  </main>
+</body>
+</html>
