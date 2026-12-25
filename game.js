@@ -2762,6 +2762,7 @@
         draw: () => drawGuardCombat(g),
       });
     }
+    drawMissionNpcs(drawList);
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.draw();
     drawGateOcclusion();
@@ -3045,6 +3046,428 @@
     await Promise.all(jobs);
   }
 
+
+  // ===== v7 NPC catalog, mission spawn, Galerie NPC =====
+  const NPC_CATALOG = [
+    { id: "goblin_thief", name: "Goblin zloděj", desc: "Malý zloděj s dýkou a pytlem lupu. Plíží se, běží s kořistí na zádech.", height: 62, speed: 78, runSpeed: 132, gait: "biped", quad: false, scaleNote: "small" },
+    { id: "old_warrior", name: "Starý válečník", desc: "Šedovousý veterán v rezavé plátové zbroji s mečem. Těžký, rozvážný krok.", height: 86, speed: 62, runSpeed: 104, gait: "biped", quad: false },
+    { id: "raven_elf", name: "Havraní elf", desc: "Temný elf se dvěma havrany na ramenou, zářícím runovým mečem a dlouhým pláštěm.", height: 104, speed: 70, runSpeed: 118, gait: "biped", quad: false, cape: true, ravens: true },
+    { id: "war_boar", name: "Válečný kanec", desc: "Velký černý válečný kanec s rudýma očima, kly a sedlem. Chůze po čtyřech, v běhu útočný cval.", height: 92, speed: 74, runSpeed: 150, gait: "quad", quad: true },
+    { id: "cerberus", name: "Trojhlavý vlk", desc: "Obří trojhlavý černý vlk se zeleně zářícíma očima. Klus a výpadový běh, hlavy se pohupují.", height: 118, speed: 80, runSpeed: 156, gait: "quad", quad: true, heads: true },
+  ];
+  const npcRig = {};
+  const npcParts = {};
+  const missionNpcs = [];
+  let missionNpcSeq = 1;
+
+  function npcDef(kind) { return NPC_CATALOG.find((n) => n.id === kind) || null; }
+
+  function chooseNpcPose(angle) {
+    const deg = ((angle * 180) / Math.PI + 360) % 360;
+    if (deg >= 225 && deg <= 315) return { pose: "stand_back", flipX: false };
+    if (deg >= 65 && deg <= 115) return { pose: "stand_front", flipX: false };
+    if (deg > 25 && deg < 65) return { pose: "stand_fr", flipX: false };
+    if (deg > 115 && deg < 155) return { pose: "stand_fr", flipX: true };
+    if (deg <= 25 || deg > 315) return { pose: "stand_right", flipX: false };
+    return { pose: "stand_right", flipX: true };
+  }
+
+  async function loadNpcAssets() {
+    const rig = await fetch("assets/npc_rig.json").then((r) => r.json());
+    for (const def of NPC_CATALOG) {
+      npcRig[def.id] = rig[def.id];
+      npcParts[def.id] = {};
+      const poses = Object.keys(rig[def.id] || {});
+      await Promise.all(poses.map(async (pose) => {
+        const pm = rig[def.id][pose];
+        const bag = {};
+        if (pm.quad) {
+          bag.body = await loadImage("assets/npc_parts/" + def.id + "_" + pose + "_body.webp");
+          bag.legs = [];
+          for (let i = 0; i < pm.legs; i++) {
+            bag.legs.push(await loadImage("assets/npc_parts/" + def.id + "_" + pose + "_leg" + i + ".webp"));
+          }
+        } else {
+          for (const part of ["torso", "legL", "legR"]) {
+            bag[part] = await loadImage("assets/npc_parts/" + def.id + "_" + pose + "_" + part + ".webp");
+          }
+        }
+        npcParts[def.id][pose] = bag;
+      }));
+    }
+  }
+
+  function drawNpcCharacter(ctx2, opts) {
+    const { kind, x, y, angle, state, animTime, heightWorld, shadow } = opts;
+    const def = npcDef(kind);
+    const { pose, flipX } = chooseNpcPose(angle);
+    const parts = npcParts[kind] && npcParts[kind][pose];
+    const pm = npcRig[kind] && npcRig[kind][pose];
+    if (!def || !parts || !pm) return { pose, flipX, drawn: false };
+    const scale = heightWorld / pm.h;
+    const drawW = pm.w * scale;
+    const drawH = heightWorld;
+    const moving = state === "walk" || state === "run";
+    const isRun = state === "run";
+    const t = animTime;
+
+    if (shadow !== false) {
+      ctx2.save();
+      ctx2.fillStyle = "rgba(8,6,4,0.40)";
+      ctx2.beginPath();
+      const sw = def.quad ? drawW * 0.38 : 22;
+      ctx2.ellipse(x, y + 2, sw, def.quad ? 12 : 9, 0, 0, Math.PI * 2);
+      ctx2.fill();
+      ctx2.restore();
+    }
+
+    ctx2.save();
+    if (pm.quad) {
+      const s = Math.sin(t);
+      const c = Math.cos(t);
+      const bob = moving ? -Math.abs(Math.sin(t * (isRun ? 1 : 1))) * (isRun ? 7 : 3.6) : Math.sin(t * 0.7) * 1.2;
+      const squashY = moving ? 1 + (Math.abs(c) - 0.45) * (isRun ? 0.05 : 0.03) : 1 + Math.sin(t * 0.8) * 0.016;
+      const squashX = moving ? 1 - (Math.abs(c) - 0.45) * (isRun ? 0.035 : 0.02) : 1 - Math.sin(t * 0.8) * 0.01;
+      const bodyRot = moving ? Math.sin(t - 0.6) * (isRun ? 0.05 : 0.028) + (isRun ? 0.04 : 0) : Math.sin(t * 0.45) * 0.012;
+      ctx2.translate(x, y + bob);
+      ctx2.scale((flipX ? -1 : 1) * squashX, squashY);
+      const ox = -drawW * 0.5;
+      const oy = -drawH + 4;
+      const belly = pm.bellyY * scale;
+
+      function drawQuadLeg(img, pivotX, phase, idx) {
+        if (!img) return;
+        const px = ox + pivotX * scale;
+        const py = oy + belly;
+        let ang = 0, lift = 0, dx = 0, sy = 1;
+        if (moving) {
+          const ph = t + phase;
+          const ss = Math.sin(ph);
+          const cc = Math.cos(ph);
+          if (pm.isSide) {
+            ang = -ss * (isRun ? 0.55 : 0.38);
+            lift = Math.max(0, cc) * (isRun ? 12 : 6.5);
+            dx = ss * (isRun ? 9 : 5);
+            sy = 1 - Math.max(0, cc) * (isRun ? 0.16 : 0.1);
+          } else {
+            lift = Math.max(0, ss) * (isRun ? 9 : 5);
+            dx = ss * (isRun ? 3.2 : 1.8);
+            sy = 1 - Math.max(0, ss) * 0.08;
+            ang = ss * 0.08;
+          }
+        }
+        ctx2.save();
+        ctx2.translate(px + dx * scale, py - lift * scale);
+        ctx2.rotate(ang);
+        ctx2.scale(1, sy);
+        ctx2.drawImage(img, -pivotX * scale, -belly, drawW, drawH);
+        ctx2.restore();
+      }
+
+      const n = pm.legs;
+      const phases = [];
+      if (pm.isSide && n === 4) phases.push(0, Math.PI, Math.PI, 0); // diagonal pairs
+      else if (n === 3) phases.push(0, Math.PI, Math.PI * 0.5);
+      else phases.push(0, Math.PI);
+      for (let i = 0; i < n; i++) drawQuadLeg(parts.legs[i], pm.pivots[i], phases[i] || 0, i);
+
+      ctx2.save();
+      const cx = 0;
+      const cy = oy + belly;
+      ctx2.translate(cx, cy);
+      ctx2.rotate(bodyRot);
+      // heads bob slightly out of sync via a small extra vertical shift already in bob; add shear-like offset
+      const headBob = def.heads ? Math.sin(t * (moving ? 1.7 : 0.9) + 0.8) * (moving ? 1.6 : 0.8) : 0;
+      ctx2.drawImage(parts.body, ox - cx, oy - cy + headBob * 0.15, drawW, drawH);
+      ctx2.restore();
+    } else {
+      let bobY = 0, angL = 0, angR = 0, liftL = 0, liftR = 0, dxL = 0, dxR = 0, syL = 1, syR = 1;
+      let torsoLean = 0, squashX = 1, squashY = 1;
+      if (moving) {
+        const s = Math.sin(t);
+        const c = Math.cos(t);
+        const lag = Math.sin(t - 0.55);
+        const stepPulse = Math.abs(c);
+        bobY = -stepPulse * (isRun ? 5.6 : 3.2);
+        const sqAmp = isRun ? 0.05 : 0.028;
+        squashY = 1 + (stepPulse - 0.45) * sqAmp;
+        squashX = 1 - (stepPulse - 0.45) * sqAmp * 0.72;
+        if (pm.isSide) {
+          const amp = isRun ? 0.6 : 0.46;
+          angL = -s * amp; angR = s * amp;
+          liftL = Math.max(0, c) * (isRun ? 10 : 6);
+          liftR = Math.max(0, -c) * (isRun ? 10 : 6);
+          dxL = s * (isRun ? 7.2 : 4);
+          dxR = -s * (isRun ? 7.2 : 4);
+          syL = 1 - Math.max(0, c) * (isRun ? 0.16 : 0.11);
+          syR = 1 - Math.max(0, -c) * (isRun ? 0.16 : 0.11);
+          torsoLean = (isRun ? 0.15 : 0.05) + lag * (isRun ? 0.04 : 0.024);
+        } else {
+          const amp = isRun ? 0.42 : 0.3;
+          angL = s * amp; angR = -s * amp;
+          liftL = Math.max(0, s) * (isRun ? 11 : 7);
+          liftR = Math.max(0, -s) * (isRun ? 11 : 7);
+          syL = 1 - Math.max(0, s) * (isRun ? 0.16 : 0.11);
+          syR = 1 - Math.max(0, -s) * (isRun ? 0.16 : 0.11);
+          torsoLean = -s * (isRun ? 0.046 : 0.03);
+        }
+        if (def.cape) torsoLean += lag * 0.05;
+        if (def.ravens) torsoLean += Math.sin(t * 1.3 + 0.4) * 0.012;
+      } else {
+        const b = Math.sin(t);
+        squashY = 1 + b * 0.018;
+        squashX = 1 - b * 0.01;
+        torsoLean = Math.sin(t * 0.5) * 0.016;
+        if (def.ravens) torsoLean += Math.sin(t * 1.6) * 0.01;
+        if (def.cape) torsoLean += Math.sin(t * 0.7 - 0.4) * 0.012;
+      }
+      ctx2.translate(x, y + bobY);
+      ctx2.scale((flipX ? -1 : 1) * squashX, squashY);
+      const ox = -drawW * 0.5;
+      const oy = -drawH + 4;
+      const hipY = pm.hipY * scale;
+      function drawLeg(legImg, hipX, ang, dx, lift, sy) {
+        const px = ox + hipX * scale;
+        const py = oy + hipY;
+        ctx2.save();
+        ctx2.translate(px + dx * scale, py - lift * scale);
+        ctx2.rotate(ang);
+        ctx2.scale(1, sy);
+        ctx2.drawImage(legImg, -hipX * scale, -hipY, drawW, drawH);
+        ctx2.restore();
+      }
+      drawLeg(parts.legL, pm.hipXL, angL, dxL, liftL, syL);
+      drawLeg(parts.legR, pm.hipXR, angR, dxR, liftR, syR);
+      ctx2.save();
+      if (torsoLean !== 0) {
+        const tpy = oy + hipY;
+        ctx2.translate(0, tpy);
+        ctx2.rotate(torsoLean);
+        ctx2.drawImage(parts.torso, ox, oy - tpy, drawW, drawH);
+      } else {
+        ctx2.drawImage(parts.torso, ox, oy, drawW, drawH);
+      }
+      ctx2.restore();
+      if (kind === "raven_elf") {
+        const pulse = 0.18 + 0.12 * Math.sin(t * 2.2);
+        ctx2.save();
+        ctx2.globalCompositeOperation = "lighter";
+        ctx2.fillStyle = "rgba(80, 255, 140," + pulse.toFixed(3) + ")";
+        ctx2.beginPath();
+        ctx2.ellipse(ox + drawW * 0.22, oy + drawH * 0.78, drawW * 0.16, drawH * 0.05, -0.7, 0, Math.PI * 2);
+        ctx2.fill();
+        ctx2.restore();
+      }
+    }
+    ctx2.restore();
+    return { pose, flipX, drawn: true };
+  }
+
+  function spawnNpc(kind, x, y, opts) {
+    opts = opts || {};
+    const def = npcDef(kind);
+    if (!def) return null;
+    const npc = {
+      id: "npc_" + (missionNpcSeq++),
+      kind,
+      name: opts.name || def.name,
+      x: Number(x) || 0,
+      y: Number(y) || 0,
+      angle: opts.angle == null ? Math.PI / 2 : Number(opts.angle),
+      state: opts.state || "idle",
+      animTime: Math.random() * 4,
+      heightWorld: (opts.height || def.height) * (opts.scale || 1),
+      speed: opts.speed || def.speed,
+      runSpeed: opts.runSpeed || def.runSpeed,
+      target: null,
+      wander: !!opts.wander,
+      hp: opts.hp == null ? 10 : opts.hp,
+      maxHp: opts.hp == null ? 10 : opts.hp,
+      combatReady: false,
+      mapId: currentMapId,
+    };
+    if (opts.tx != null && opts.ty != null) {
+      npc.target = { x: opts.tx, y: opts.ty };
+      npc.state = opts.run ? "run" : "walk";
+    }
+    missionNpcs.push(npc);
+    return npc.id;
+  }
+
+  function clearMissionNpcs() { missionNpcs.length = 0; }
+
+  function updateMissionNpcs(dt) {
+    for (const n of missionNpcs) {
+      const def = npcDef(n.kind);
+      n.animTime += dt * (n.state === "run" ? 11 : n.state === "walk" ? 7.2 : 2.2);
+      if (n.target) {
+        const dx = n.target.x - n.x, dy = n.target.y - n.y;
+        const dist = Math.hypot(dx, dy);
+        const spd = (n.state === "run" ? n.runSpeed : n.speed);
+        if (dist < 4) {
+          n.target = null;
+          n.state = "idle";
+        } else {
+          n.angle = Math.atan2(dy, dx);
+          const step = Math.min(dist, spd * dt);
+          n.x += Math.cos(n.angle) * step;
+          n.y += Math.sin(n.angle) * step;
+        }
+      }
+    }
+  }
+
+  function drawMissionNpcs(drawList) {
+    for (const n of missionNpcs) {
+      if (n.mapId && n.mapId !== currentMapId) continue;
+      drawList.push({
+        sortY: n.y,
+        draw: () => drawNpcCharacter(ctx, {
+          kind: n.kind, x: n.x, y: n.y, angle: n.angle, state: n.state,
+          animTime: n.animTime, heightWorld: n.heightWorld,
+        }),
+      });
+    }
+  }
+
+  // --- Galerie NPC ---
+  const gallery = {
+    open: false,
+    idx: 0,
+    dir: 2, // 0 E ... clockwise? we'll map
+    state: "walk",
+    anim: 0,
+    last: 0,
+  };
+  const DIR_ANGLES = [
+    0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4, Math.PI, -3 * Math.PI / 4, -Math.PI / 2, -Math.PI / 4,
+  ];
+  const DIR_NAMES = ["Východ", "Jihovýchod", "Jih", "Jihozápad", "Západ", "Severozápad", "Sever", "Severovýchod"];
+
+  function galleryAngle() { return DIR_ANGLES[gallery.dir]; }
+
+  function openNpcGallery() {
+    const ov = document.getElementById("npcGalleryOverlay");
+    if (!ov) return;
+    ov.classList.remove("hidden");
+    gallery.open = true;
+    gallery.last = performance.now();
+    syncGalleryUi();
+    if (mapPickerOverlay) mapPickerOverlay.classList.add("hidden");
+  }
+  function closeNpcGallery() {
+    const ov = document.getElementById("npcGalleryOverlay");
+    if (ov) ov.classList.add("hidden");
+    gallery.open = false;
+  }
+  function syncGalleryUi() {
+    const def = NPC_CATALOG[gallery.idx];
+    const nameEl = document.getElementById("npcGalleryName");
+    const descEl = document.getElementById("npcGalleryDesc");
+    const dirEl = document.getElementById("npcGalleryDir");
+    if (nameEl) nameEl.textContent = def.name;
+    if (descEl) descEl.textContent = def.desc;
+    if (dirEl) dirEl.textContent = DIR_NAMES[gallery.dir];
+    document.querySelectorAll("[data-npc-state]").forEach((b) => b.classList.toggle("active", b.dataset.npcState === gallery.state));
+    document.querySelectorAll("[data-npc-idx]").forEach((b) => b.classList.toggle("active", Number(b.dataset.npcIdx) === gallery.idx));
+  }
+
+  function drawGalleryFrame(ts) {
+    if (!gallery.open) return;
+    const canvas = document.getElementById("npcGalleryCanvas");
+    if (!canvas) return;
+    const dt = Math.min(0.05, (ts - (gallery.last || ts)) / 1000);
+    gallery.last = ts;
+    const rate = gallery.state === "run" ? 11 : gallery.state === "walk" ? 7.2 : 2.2;
+    gallery.anim += dt * rate;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = canvas.clientWidth || 640;
+    const cssH = canvas.clientHeight || 420;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const grd = g.createLinearGradient(0, 0, 0, cssH);
+    grd.addColorStop(0, "#2a241c");
+    grd.addColorStop(1, "#14110e");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, cssW, cssH);
+    g.fillStyle = "rgba(214,173,96,0.08)";
+    g.beginPath();
+    g.ellipse(cssW * 0.5, cssH * 0.78, cssW * 0.32, cssH * 0.08, 0, 0, Math.PI * 2);
+    g.fill();
+    const def = NPC_CATALOG[gallery.idx];
+    const h = Math.min(cssH * 0.72, def.quad ? 250 : 280);
+    // walk in place: slight horizontal sway so motion reads, but stay centered
+    drawNpcCharacter(g, {
+      kind: def.id,
+      x: cssW * 0.5,
+      y: cssH * 0.82,
+      angle: galleryAngle(),
+      state: gallery.state,
+      animTime: gallery.anim,
+      heightWorld: h,
+    });
+  }
+
+  function bindNpcGallery() {
+    const list = document.getElementById("npcGalleryList");
+    if (list) {
+      list.innerHTML = NPC_CATALOG.map((n, i) => '<button type="button" class="npc-gal-item" data-npc-idx="' + i + '">' + n.name + "</button>").join("");
+      list.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-npc-idx]");
+        if (!b) return;
+        gallery.idx = Number(b.dataset.npcIdx);
+        syncGalleryUi();
+      });
+    }
+    const openers = ["btnNpcGallery", "btnNpcGalleryFromMaps"];
+    for (const id of openers) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", (e) => { e.preventDefault(); openNpcGallery(); });
+    }
+    const closeBtn = document.getElementById("btnCloseNpcGallery");
+    if (closeBtn) closeBtn.addEventListener("click", closeNpcGallery);
+    const ov = document.getElementById("npcGalleryOverlay");
+    if (ov) ov.addEventListener("click", (e) => { if (e.target === ov) closeNpcGallery(); });
+    document.querySelectorAll("[data-npc-state]").forEach((b) => {
+      b.addEventListener("click", () => { gallery.state = b.dataset.npcState; syncGalleryUi(); });
+    });
+    const prev = document.getElementById("btnNpcDirPrev");
+    const next = document.getElementById("btnNpcDirNext");
+    if (prev) prev.addEventListener("click", () => { gallery.dir = (gallery.dir + 7) % 8; syncGalleryUi(); });
+    if (next) next.addEventListener("click", () => { gallery.dir = (gallery.dir + 1) % 8; syncGalleryUi(); });
+    const stage = document.getElementById("npcGalleryCanvas");
+    if (stage) {
+      let drag = null;
+      stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, dir: gallery.dir }; stage.setPointerCapture(e.pointerId); });
+      stage.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const steps = Math.round(dx / 46);
+        gallery.dir = ((drag.dir + steps) % 8 + 8) % 8;
+        syncGalleryUi();
+      });
+      const end = () => { drag = null; };
+      stage.addEventListener("pointerup", end);
+      stage.addEventListener("pointercancel", end);
+    }
+    window.addEventListener("keydown", (e) => {
+      if (!gallery.open) return;
+      if (e.key === "Escape") closeNpcGallery();
+      if (e.key === "ArrowLeft") { gallery.dir = (gallery.dir + 7) % 8; syncGalleryUi(); }
+      if (e.key === "ArrowRight") { gallery.dir = (gallery.dir + 1) % 8; syncGalleryUi(); }
+    });
+    function galLoop(ts) {
+      drawGalleryFrame(ts);
+      requestAnimationFrame(galLoop);
+    }
+    requestAnimationFrame(galLoop);
+  }
+
+
   async function init() {
     resizeCanvas();
     loadingFill.style.width = "18%";
@@ -3068,6 +3491,7 @@
     rasterizeZonesIntoGroundGrid();
     initGuards();
     initKing();
+    try { await loadNpcAssets(); } catch (e) { console.error("NPC assets", e); }
 
     hero.x = meta.start.x;
     hero.y = meta.start.y;
@@ -3168,6 +3592,7 @@
 
   async function switchMap(mapId) {
     if (!MAPS[mapId]) return false;
+    if (mapId !== currentMapId) clearMissionNpcs();
     currentMapId = mapId;
     const cfg = MAPS[mapId];
     const [metaRes, zonesRes, mini] = await Promise.all([
@@ -3416,7 +3841,21 @@
       await switchMap(urlMap);
     }
 
+    bindNpcGallery();
     window.__TELGARION__ = {
+      npcCatalog: () => NPC_CATALOG.map((n) => ({ ...n })),
+      spawnNpc: (kind, x, y, opts) => spawnNpc(kind, x, y, opts),
+      clearNpcs: () => clearMissionNpcs(),
+      getNpcs: () => missionNpcs.map((n) => {
+        const f = chooseNpcPose(n.angle);
+        let base = (f.pose === "stand_right" || f.pose === "stand_fr") ? 1 : 0;
+        return { id: n.id, kind: n.kind, name: n.name, x: n.x, y: n.y, angle: n.angle, state: n.state, animTime: n.animTime, mapId: n.mapId, pose: f.pose, flipX: f.flipX, visualDir: f.flipX ? -base : base, hp: n.hp };
+      }),
+      moveNpc: (id, tx, ty, run) => { const n = missionNpcs.find((q) => q.id === id); if (!n) return false; n.target = { x: tx, y: ty }; n.state = run ? "run" : "walk"; return true; },
+      openNpcGallery: () => openNpcGallery(),
+      closeNpcGallery: () => closeNpcGallery(),
+      setGallery: (o) => { o = o || {}; if (o.idx != null) gallery.idx = ((o.idx % NPC_CATALOG.length) + NPC_CATALOG.length) % NPC_CATALOG.length; if (o.kind) { const i = NPC_CATALOG.findIndex((n) => n.id === o.kind); if (i >= 0) gallery.idx = i; } if (o.dir != null) gallery.dir = ((o.dir % 8) + 8) % 8; if (o.state) gallery.state = o.state; syncGalleryUi(); const f = chooseNpcPose(galleryAngle()); let base = (f.pose === "stand_right" || f.pose === "stand_fr") ? 1 : 0; return { kind: NPC_CATALOG[gallery.idx].id, dir: gallery.dir, angle: galleryAngle(), state: gallery.state, pose: f.pose, flipX: f.flipX, visualDir: f.flipX ? -base : base, open: gallery.open, anim: gallery.anim }; },
+
       getState: () => ({
         hero: {
           x: hero.x, y: hero.y, z: hero.z,
@@ -3488,6 +3927,7 @@
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
       update(dt);
+      updateMissionNpcs(dt);
       render();
       requestAnimationFrame(frame);
     }

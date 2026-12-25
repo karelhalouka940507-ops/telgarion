@@ -937,3 +937,86 @@ html, body, #app {
   background: linear-gradient(90deg, #a61c1c, #e04f2a, #f29d38);
   transition: width 0.18s ease-out;
 }
+
+/* v7 Galerie NPC */
+.npc-gallery-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: calc(max(14px, env(safe-area-inset-right)) + 300px);
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px;
+  color: var(--gold-bright, #f2cf83);
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+  cursor: pointer; z-index: 30;
+}
+.npc-gallery-btn:hover { filter: brightness(1.12); }
+.map-picker-gallery-row { margin-top: 14px; text-align: center; }
+.npc-gal-open-btn, .npc-state-row button, .npc-gal-item {
+  font-family: "Cinzel", Georgia, serif;
+  color: #f2cf83;
+  background: linear-gradient(180deg, #3a2c1c, #241a10);
+  border: 1px solid #8a6a32;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.npc-gal-open-btn { padding: 9px 16px; font-size: 13px; font-weight: 700; }
+.npc-gallery-overlay {
+  position: fixed; inset: 0;
+  background: rgba(8, 6, 4, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 96; padding: 12px;
+}
+.npc-gallery-overlay.hidden { display: none; }
+.npc-gallery-card {
+  width: min(920px, 100%);
+  max-height: 96vh;
+  overflow: auto;
+  background: linear-gradient(180deg, #2b2116, #17120d);
+  border: 2px solid #8a6a32;
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  color: #f3e2b8;
+}
+.npc-gallery-body { display: grid; grid-template-columns: 170px 1fr; gap: 12px; }
+.npc-gallery-list { display: flex; flex-direction: column; gap: 8px; }
+.npc-gal-item { padding: 10px 8px; font-size: 13px; font-weight: 700; text-align: left; }
+.npc-gal-item.active, .npc-state-row button.active {
+  background: linear-gradient(180deg, #7a5a22, #4a3412);
+  border-color: #f2cf83;
+  color: #fff3cf;
+}
+.npc-gallery-stage-wrap { position: relative; }
+.npc-gallery-canvas {
+  width: 100%; height: min(52vh, 440px);
+  display: block; border-radius: 10px;
+  border: 1px solid #6d5428;
+  touch-action: none; cursor: grab;
+}
+.npc-dir-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 42px; height: 64px;
+  font-size: 34px; color: #f2cf83;
+  background: rgba(20,14,8,0.55);
+  border: 1px solid #8a6a32; border-radius: 8px; cursor: pointer;
+}
+.npc-dir-arrow.left { left: 8px; }
+.npc-dir-arrow.right { right: 8px; }
+.npc-dir-label {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  font-family: "Cinzel", Georgia, serif; font-size: 12px; letter-spacing: 0.08em;
+  color: #f2cf83; background: rgba(12,9,6,0.6); padding: 3px 10px; border-radius: 999px;
+}
+.npc-gallery-info { text-align: center; margin-top: 10px; }
+.npc-state-row { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.npc-state-row button { padding: 7px 16px; font-size: 13px; font-weight: 700; }
+.npc-gallery-hint { margin: 8px 0 0; font-size: 12px; opacity: 0.75; }
+@media (max-width: 720px) {
+  .npc-gallery-btn { right: auto; left: max(10px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 52px); font-size: 11px; padding: 6px 9px; }
+  .npc-gallery-body { grid-template-columns: 1fr; }
+  .npc-gallery-list { flex-direction: row; overflow-x: auto; }
+  .npc-gal-item { white-space: nowrap; }
+  .npc-gallery-canvas { height: 42vh; }
+}

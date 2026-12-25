@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Grumpstone: Telgarion — Demo v6</title>
+  <title>Grumpstone: Telgarion — Demo v7</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
@@ -51,6 +51,12 @@
       <div id="districtName" class="district-name">Radniční náměstí</div>
     </header>
 
+
+    <!-- v7 NPC Gallery button -->
+    <button id="btnNpcGallery" class="hud-panel npc-gallery-btn" type="button" title="Galerie NPC" aria-label="Galerie NPC">
+      <span aria-hidden="true">📜</span>
+      <span>Galerie NPC</span>
+    </button>
 
     <!-- Top-right Hero Picker Button -->
     <button id="btnHeroPicker" class="hud-panel hero-picker-btn" type="button" title="Výběr hrdiny" aria-label="Výběr hrdiny">
@@ -119,6 +125,9 @@
             </div>
           </button>
         </div>
+        <div class="map-picker-gallery-row">
+          <button id="btnNpcGalleryFromMaps" class="npc-gal-open-btn" type="button">📜 Galerie NPC (Bestiář) · 5 nachystaných postav pro mise</button>
+        </div>
       </div>
     </div>
 
@@ -186,11 +195,42 @@
     <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
       <div class="minimap-header">
         <span id="minimapTitle">TELGARION</span>
-        <span class="demo-tag">v6 · 3 MAPY</span>
+        <span class="demo-tag">v7 · 3 MAPY</span>
       </div>
       <canvas id="minimapCanvas" width="216" height="144"></canvas>
     </aside>
   </div>
+
+
+    <!-- v7 Galerie NPC -->
+    <div id="npcGalleryOverlay" class="npc-gallery-overlay hidden" role="dialog" aria-label="Galerie NPC">
+      <div class="npc-gallery-card">
+        <div class="map-picker-head">
+          <h2>Galerie NPC · Bestiář</h2>
+          <button id="btnCloseNpcGallery" class="map-picker-close" type="button" aria-label="Zavřít">×</button>
+        </div>
+        <p class="map-picker-sub">Postavy nachystané pro budoucí mise. Na mapách zatím nejsou.</p>
+        <div class="npc-gallery-body">
+          <div id="npcGalleryList" class="npc-gallery-list"></div>
+          <div class="npc-gallery-stage-wrap">
+            <canvas id="npcGalleryCanvas" class="npc-gallery-canvas"></canvas>
+            <button id="btnNpcDirPrev" class="npc-dir-arrow left" type="button" aria-label="Otočit doleva">‹</button>
+            <button id="btnNpcDirNext" class="npc-dir-arrow right" type="button" aria-label="Otočit doprava">›</button>
+            <div id="npcGalleryDir" class="npc-dir-label">Jih</div>
+          </div>
+        </div>
+        <div class="npc-gallery-info">
+          <div id="npcGalleryName" class="carousel-hero-name">Goblin zloděj</div>
+          <div id="npcGalleryDesc" class="carousel-hero-desc"></div>
+          <div class="npc-state-row">
+            <button type="button" data-npc-state="idle">Stání</button>
+            <button type="button" data-npc-state="walk" class="active">Chůze</button>
+            <button type="button" data-npc-state="run">Běh</button>
+          </div>
+          <p class="npc-gallery-hint">Táhni po jevišti nebo použij šipky a postava se otočí do všech 8 směrů.</p>
+        </div>
+      </div>
+    </div>
 
   <script src="game.js"></script>
 </body>
