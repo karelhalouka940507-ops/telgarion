@@ -1,0 +1,35 @@
+{
+ "stance": {
+  "w": 460,
+  "h": 420,
+  "top": 83,
+  "bottom": 400
+ },
+ "overhead": {
+  "w": 460,
+  "h": 420,
+  "top": 56,
+  "bottom": 400
+ },
+ "swing": {
+  "w": 460,
+  "h": 420,
+  "top": 91,
+  "bottom": 400
+ },
+ "crouch": {
+  "w": 460,
+  "h": 420,
+  "top": 148,
+  "bottom": 400
+ },
+ "roar": {
+  "w": 460,
+  "h": 420,
+  "top": 84,
+  "bottom": 400
+ },
+ "anchorX": 230,
+ "anchorY": 400,
+ "stanceH": 318
+}

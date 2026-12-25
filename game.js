@@ -76,7 +76,7 @@
   const tileCache = new Map();
   const HERO_CATALOG = [
     { id: "goblin",    name: "Goblin",              sub: "Zvěd · boj, skok, šplhání",     height: 80,  canCombat: true,  canTraverse: true,  portrait: "assets/heroes/portraits/goblin.webp" },
-    { id: "orc",       name: "Bílý ork",            sub: "Válečník · chůze a běh",        height: 112, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/orc.webp" },
+    { id: "orc",       name: "Bílý ork",            sub: "Válečník · sekera, široký sek", height: 112, canCombat: true,  canTraverse: false, portrait: "assets/heroes/portraits/orc.webp" },
     { id: "tavern",    name: "Šenkýřka",            sub: "Hospodská · chůze a běh",       height: 96,  canCombat: false, canTraverse: false, dressSway: true, portrait: "assets/heroes/portraits/tavern.webp" },
     { id: "elf",       name: "Elfí střelec",        sub: "Lovec s kuší · chůze a běh",    height: 98,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/elf.webp" },
     { id: "minotaur",  name: "Minotaur",            sub: "Rudý kolos · chůze a běh",      height: 116, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/minotaur.webp" },
@@ -858,6 +858,61 @@
     return entry;
   }
 
+
+  // ===== v9 frame cycles (video walk), configured per hero and direction in assets/anim_meta.json =====
+  // anim_meta.json: { heroes: { <heroId>: { <cycleName>: { src, frames, fw, fh, anchorX, anchorY, contentTop, dirs:[...], states:[...], mirror?, cycleMul? } } } }
+  // dirs use 8 names: right, down-right, down, down-left, left, up-left, up, up-right (screen directions).
+  const frameCycles = {};
+  const frameCycleImgs = {};
+  const orcCombatImgs = {};
+  let orcCombatMeta = null;
+  let animClock = 0;
+  let lastFrameCycle = null;
+  const DIR8 = ["right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right"];
+  function dirNameFromAngle(angle) {
+    const deg = ((angle * 180) / Math.PI + 360) % 360; // 0=E, 90=S (toward camera)
+    return DIR8[Math.round(deg / 45) % 8];
+  }
+  function frameCycleFor(kind, angle, state) {
+    const bank = frameCycles[kind];
+    if (!bank) return null;
+    const dir = dirNameFromAngle(angle);
+    for (const [name, def] of Object.entries(bank)) {
+      const states = def.states || ["walk", "run"];
+      if (!states.includes(state)) continue;
+      if (!def.dirs || !def.dirs.includes(dir)) continue;
+      const img = frameCycleImgs[kind + ":" + name];
+      if (img && img.complete && img.naturalWidth) return { img, def, name, dir };
+    }
+    return null;
+  }
+  function drawFrameCycle(fc, x, y, z, heightWorld, state, angle) {
+    const { img, def } = fc;
+    const n = def.frames;
+    const mul = def.cycleMul || 1;
+    const phase = ((((animClock * mul) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+    const fi = Math.floor(phase * n) % n;
+    lastFrameCycle = { hero: fc.hero, cycle: fc.name, dir: fc.dir, frame: fi, state };
+    const contentH = Math.max(1, def.anchorY - def.contentTop);
+    const scale = heightWorld / contentH;
+    const dw = def.fw * scale;
+    const dh = def.fh * scale;
+    ctx.save();
+    ctx.translate(x, y - z);
+    if (def.mirror) ctx.scale(-1, 1);
+    if (state === "run") {
+      // faster playback comes from animTime; add forward lean toward movement and a stronger bob
+      const side = Math.cos(angle);
+      const bob = Math.abs(Math.sin(animClock)) * heightWorld * 0.03;
+      const stride = Math.sin(animClock * 2);
+      ctx.translate(0, -bob);
+      ctx.rotate(side * 0.075);
+      ctx.scale(1.0 - stride * 0.012, 1.0 + stride * 0.018);
+    }
+    ctx.drawImage(img, fi * def.fw, 0, def.fw, def.fh, -def.anchorX * scale, -def.anchorY * scale, dw, dh);
+    ctx.restore();
+  }
+
   // --- Articulated Leg-Stepping Renderer (Goblin & Elf Guard) ---
   function choosePose(kind, angle, state) {
     const deg = ((angle * 180) / Math.PI + 360) % 360; // 0=E, 90=S, 180=W, 270=N
@@ -919,6 +974,17 @@
       ctx.beginPath();
       ctx.ellipse(x, y - z + 2, 23, 11, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Optional frame-by-frame cycles (video walk), per hero and direction.
+    const fc = isHero ? frameCycleFor(kind, angle, state) : null;
+    if (isHero && !fc) lastFrameCycle = null;
+    if (fc) {
+      animClock = animTime;
+      fc.hero = kind;
+      drawFrameCycle(fc, x, y, z, heightWorld, state, angle);
+      ctx.restore();
+      return;
     }
 
     // Special Goblin poses: Climb / Jump / Long-Idle Crossed Arms
@@ -1584,6 +1650,11 @@
   const TILE = 32;
   const THROW_RANGE = TILE * 6.8;
   const MELEE_RANGE = 58;
+  const ORC_MELEE_RANGE = 80;     // sekera dosáhne dál
+  const ORC_MELEE_CD = 1.08;      // pomalejší než Goblin (0.62)
+  const ORC_SWING_DUR = 0.92;
+  const ORC_IMPACT_AT = 0.46;     // podíl animace, kdy čepel dopadne
+  const ORC_CLEAVE_DMG = 2;
   const GUARD_REACH = 70;
   const HELP_RADIUS = 280;
   const combat = {
@@ -1611,6 +1682,11 @@
     hitsLanded: 0,
     guardHitsOnGoblin: 0,
     kills: 0,
+    hitStop: 0,
+    orcSwing: null,   // { t, dur, hit, cleave }
+    orcBlockT: 0,
+    orcBlockCd: 0,
+    orcBlocks: 0,
   };
   const MELEE_POSES = ["gob_leap", "gob_sweep", "gob_spin", "gob_stab", "gob_dash"];
   const GUARD_ATTACKS = ["guard_thrust", "guard_lunge", "guard_overhead", "guard_side", "guard_spark", "guard_charge"];
@@ -1674,6 +1750,7 @@
   }
 
   function startThrow() {
+    if (currentHeroId === "orc") return false; // Bílý ork nemá vrhací nůž
     if (!currentHeroDef().canCombat || combat.dead || combat.throwCd > 0) return false;
     let t = combatTarget();
     if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
@@ -1763,6 +1840,16 @@
 
   function hurtGoblin(amount) {
     if (combat.dead) return;
+    // Bílý ork občas vykryje ránu sekerou (póza krytí)
+    if (currentHeroId === "orc" && combat.orcBlockCd <= 0 && combat.hurtT <= 0 && Math.random() < 0.3) {
+      combat.orcBlockT = 0.5;
+      combat.orcBlockCd = 2.4;
+      combat.orcBlocks++;
+      combat.calmT = 0;
+      addFx("text", hero.x, hero.y - hero.heightWorld - 8, "Kryt!", "#f6e7b0");
+      addFx("spark", hero.x, hero.y - hero.heightWorld * 0.55, null, "#ffe08a");
+      return;
+    }
     combat.hp = Math.max(0, combat.hp - amount);
     combat.hurtT = 0.7;
     combat.calmT = 0;
@@ -1783,7 +1870,11 @@
       hero.actionQueue = [];
       hero.activeAction = null;
       const ov = document.getElementById("fallenOverlay");
-      if (ov) ov.classList.remove("hidden");
+      if (ov) {
+        const h2 = ov.querySelector("h2");
+        if (h2) h2.textContent = currentHeroDef().name + " padl";
+        ov.classList.remove("hidden");
+      }
     }
     updateGoblinHpBar();
   }
@@ -1854,6 +1945,42 @@
     g.animTime += dt * 8.2;
   }
 
+  function orcCleave(targetId) {
+    const primary = guards.find((g) => g.id === targetId);
+    const hits = [];
+    const inReach = (g) => Math.hypot(g.x - hero.x, g.y - hero.y) <= ORC_MELEE_RANGE + 26;
+    if (primary && !primary.dead && !primary.dying && inReach(primary)) hits.push(primary);
+    // wide arc: one more enemy in front of the orc, near the main target
+    let second = null, best = Infinity;
+    for (const g of guards) {
+      if (g.dead || g.dying || g === primary) continue;
+      const d = Math.hypot(g.x - hero.x, g.y - hero.y);
+      if (d > ORC_MELEE_RANGE + 34) continue;
+      let diff = Math.atan2(g.y - hero.y, g.x - hero.x) - hero.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > 1.85) continue;
+      if (primary && Math.hypot(g.x - primary.x, g.y - primary.y) > 120) continue;
+      if (d < best) { best = d; second = g; }
+    }
+    if (second) hits.push(second);
+    if (!hits.length && primary && !primary.dead && !primary.dying && Math.hypot(primary.x - hero.x, primary.y - hero.y) <= ORC_MELEE_RANGE + 40) hits.push(primary);
+    let landed = false;
+    for (const g of hits) {
+      const before = combat.blocks;
+      damageGuard(g, ORC_CLEAVE_DMG, true);
+      if (combat.blocks === before) landed = true;
+    }
+    if (hits.length) {
+      combat.shake = Math.max(combat.shake, landed ? 0.46 : 0.24);
+      if (landed) combat.hitStop = 0.11;
+      const fx = hits[0];
+      spawnDust(fx.x, fx.y + 4, true);
+      if (hits.length > 1) addFx("text", hero.x, hero.y - hero.heightWorld - 26, "Široký sek!", "#ffd36a");
+    }
+    combat.orcImpact = { t: 0, x: hero.x, y: hero.y, angle: hero.angle };
+  }
+
   function updateCombat(dt) {
     const bossBar = document.getElementById("bossBar");
     if (bossBar) {
@@ -1877,6 +2004,17 @@
       if (combat.poseT <= 0) combat.pose = null;
     }
     if (combat.hurtT > 0) combat.hurtT -= dt;
+    if (combat.orcBlockT > 0) combat.orcBlockT -= dt;
+    if (combat.orcBlockCd > 0) combat.orcBlockCd -= dt;
+    if (combat.orcSwing) {
+      const sw = combat.orcSwing;
+      sw.t += dt;
+      if (!sw.hit && sw.t >= sw.dur * ORC_IMPACT_AT) {
+        sw.hit = true;
+        orcCleave(sw.targetId);
+      }
+      if (sw.t >= sw.dur || combat.dead || currentHeroId !== "orc") combat.orcSwing = null;
+    }
     if (combat.comboShow > 0) combat.comboShow -= dt;
     if (combat.shake > 0) combat.shake = Math.max(0, combat.shake - dt);
     combat.calmT += dt;
@@ -1983,12 +2121,20 @@
           }
         }
       } else if (combat.intent === "melee") {
-        if (dist <= MELEE_RANGE && !elevated) {
+        const orcFighter = currentHeroId === "orc";
+        const reach = orcFighter ? ORC_MELEE_RANGE : MELEE_RANGE;
+        if (dist <= reach && !elevated) {
           hero.path = [];
           hero.activeAction = null;
           hero.actionQueue = [];
           faceToward(hero, target.x, target.y);
-          if (combat.meleeCd <= 0 && combat.poseT <= 0.05) {
+          if (orcFighter) {
+            if (combat.meleeCd <= 0 && !combat.orcSwing) {
+              combat.meleeCd = ORC_MELEE_CD;
+              combat.attackIndex++;
+              combat.orcSwing = { t: 0, dur: ORC_SWING_DUR, hit: false, targetId: target.id };
+            }
+          } else if (combat.meleeCd <= 0 && combat.poseT <= 0.05) {
             combat.meleeCd = combat.meleeCdMax;
             const pose = MELEE_POSES[combat.attackIndex % MELEE_POSES.length];
             combat.attackIndex++;
@@ -2245,7 +2391,133 @@
     }
   }
 
+  function drawOrcPose(name, opt) {
+    const img = orcCombatImgs[name];
+    const m = orcCombatMeta;
+    if (!img || !img.complete || !m) return false;
+    const o = opt || {};
+    const scale = (hero.heightWorld / m.stanceH) * (o.scale || 1);
+    ctx.save();
+    ctx.translate(hero.x + (o.dx || 0), hero.y - hero.z + (o.dy || 0));
+    if (o.flip) ctx.scale(-1, 1);
+    ctx.rotate(o.rot || 0);
+    ctx.scale(o.sx || 1, o.sy || 1);
+    if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    ctx.drawImage(img, -m.anchorX * scale, -m.anchorY * scale, m[name].w * scale, m[name].h * scale);
+    ctx.restore();
+    return true;
+  }
+
+  function drawOrcShadow() {
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 6, 4, 0.48)";
+    ctx.beginPath();
+    ctx.ellipse(hero.x, hero.y + 2, 21 * 1.22, 10 * 1.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawOrcAxeTrail(p, flip) {
+    // crescent trail following the blade from overhead down across the front
+    if (p < 0.30 || p > 0.70) return;
+    const t = clamp((p - 0.30) / 0.30, 0, 1);
+    const fade = p < 0.56 ? 1 : 1 - (p - 0.56) / 0.14;
+    const R = hero.heightWorld * 0.95;
+    const a1 = -2.25 + t * 2.55;      // leading edge
+    const a0 = a1 - (0.55 + t * 0.9); // trailing edge
+    ctx.save();
+    ctx.translate(hero.x, hero.y - hero.z - hero.heightWorld * 0.42);
+    if (flip) ctx.scale(-1, 1);
+    for (let k = 0; k < 3; k++) {
+      ctx.globalAlpha = Math.max(0, fade) * (0.62 - k * 0.14);
+      ctx.strokeStyle = k === 0 ? "#ffffff" : "#d5e2f0";
+      ctx.lineWidth = 18 - k * 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, R - k * 5, a0 + k * 0.12, a1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawOrcCombat() {
+    const flip = facingLeft(hero.angle);
+    const side = flip ? -1 : 1;
+    if (combat.dead) {
+      drawOrcShadow();
+      ctx.save();
+      ctx.translate(hero.x, hero.y);
+      ctx.rotate(1.3 * side);
+      ctx.translate(-hero.x, -hero.y);
+      drawOrcPose("crouch", { flip });
+      ctx.restore();
+      return true;
+    }
+    const sw = combat.orcSwing;
+    if (sw) {
+      const p = clamp(sw.t / sw.dur, 0, 1);
+      drawOrcShadow();
+      let name = "stance", rot = 0, sx = 1, sy = 1, dx = 0, dy = 0;
+      if (p < 0.30) {
+        // wind-up: rise, lean back, stretch
+        const u = p / 0.30;
+        const e = 1 - Math.pow(1 - u, 2);
+        name = u < 0.35 ? "stance" : "overhead";
+        rot = -0.16 * e;
+        sy = 1 + 0.06 * e; sx = 1 - 0.04 * e;
+        dx = -side * 5 * e; dy = -3 * e;
+      } else if (p < 0.46) {
+        // swing accelerates down
+        const u = (p - 0.30) / 0.16;
+        name = u < 0.45 ? "overhead" : "swing";
+        rot = -0.16 + 0.40 * u * u;
+        sy = 1.06 - 0.10 * u; sx = 0.96 + 0.08 * u;
+        dx = -side * 5 + side * 12 * u;
+      } else if (p < 0.74) {
+        // impact + follow-through, squash on landing
+        const u = (p - 0.46) / 0.28;
+        name = u < 0.55 ? "swing" : "crouch";
+        const q = Math.sin(Math.min(1, u * 1.6) * Math.PI);
+        rot = 0.24 - 0.10 * u;
+        sy = 1 - 0.09 * q; sx = 1 + 0.08 * q;
+        dx = side * (7 - 4 * u); dy = 2 * q;
+      } else {
+        // recover
+        const u = (p - 0.74) / 0.26;
+        name = u < 0.5 ? "crouch" : "stance";
+        rot = 0.14 * (1 - u);
+        sy = 0.97 + 0.03 * u; sx = 1.02 - 0.02 * u;
+      }
+      // trail behind the body during the downswing
+      drawOrcAxeTrail(p, flip);
+      drawOrcPose(name, { flip, rot: rot * side, sx, sy, dx, dy });
+      return true;
+    }
+    if (combat.orcBlockT > 0) {
+      drawOrcShadow();
+      const u = combat.orcBlockT / 0.5;
+      drawOrcPose("roar", { flip, rot: -0.06 * side, sy: 1.02, sx: 0.99, dx: -side * 3 * u });
+      return true;
+    }
+    if (combat.hurtT > 0.25) {
+      drawOrcShadow();
+      const u = (combat.hurtT - 0.25) / 0.45;
+      const wob = Math.sin(u * Math.PI);
+      drawOrcPose("stance", { flip, rot: -0.20 * side * wob, dx: -side * 7 * wob, sx: 1 + 0.05 * wob, sy: 1 - 0.05 * wob });
+      ctx.save();
+      ctx.globalAlpha = 0.28 * wob;
+      ctx.fillStyle = "#ff4040";
+      ctx.beginPath();
+      ctx.ellipse(hero.x, hero.y - hero.heightWorld * 0.5, 30, 50, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return true;
+    }
+    return false;
+  }
+
   function drawHeroCombat() {
+    if (currentHeroId === "orc" && drawOrcCombat()) return;
     if (combat.dead) {
       const img = combatImgs.gob_crouch;
       ctx.save();
@@ -2372,6 +2644,9 @@
     combat.fx.length = 0;
     combat.combo = 0;
     combat.hurtT = 0;
+    combat.orcSwing = null;
+    combat.orcBlockT = 0;
+    combat.hitStop = 0;
     const ov = document.getElementById("fallenOverlay");
     if (ov) ov.classList.add("hidden");
     hero.x = meta.start.x;
@@ -2508,6 +2783,10 @@
   function update(dt) {
     if (!meta) return;
     dt *= timeScale;
+    if (combat.hitStop > 0) {
+      combat.hitStop = Math.max(0, combat.hitStop - dt);
+      dt *= 0.06; // hit-stop: krátké zastavení při zásahu sekerou
+    }
     if (dt > 0.001) fpsAvg = fpsAvg * 0.92 + (1 / (dt / timeScale)) * 0.08;
 
     updateHero(dt);
@@ -3547,6 +3826,22 @@
         skretCombatImgs[name] = await loadImage("assets/skret_combat/" + name + ".webp");
       }),
     ]);
+    try {
+      const am = await fetch("assets/anim_meta.json").then((r) => r.json());
+      const fc = am.heroes || {};
+      Object.assign(frameCycles, fc);
+      for (const [hid, dirs] of Object.entries(fc)) {
+        for (const [dir, def] of Object.entries(dirs)) {
+          frameCycleImgs[hid + ":" + dir] = await loadImage(def.src);
+        }
+      }
+    } catch (err) { console.warn("frame cycles", err); }
+    try {
+      await Promise.all(["stance", "overhead", "swing", "crouch", "roar"].map(async (n) => {
+        orcCombatImgs[n] = await loadImage("assets/heroes/orc_combat/" + n + ".webp");
+      }));
+      orcCombatMeta = await fetch("assets/heroes/orc_combat/meta.json").then((r) => r.json());
+    } catch (err) { console.warn("orc combat", err); }
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
     goblinExtras.climb = await Promise.all(Array.from({ length: 10 }, (_, i) => loadImage("assets/goblin_climb/climb_" + String(i).padStart(2, "0") + ".webp")));
@@ -3626,6 +3921,9 @@
     combat.fx.length = 0;
     combat.combo = 0;
     combat.hurtT = 0;
+    combat.orcSwing = null;
+    combat.orcBlockT = 0;
+    combat.hitStop = 0;
     const ov = document.getElementById("fallenOverlay");
     if (ov) ov.classList.add("hidden");
 
@@ -3747,6 +4045,10 @@
     if (sEl) sEl.textContent = def.sub;
     if (cLbl) cLbl.textContent = def.name;
     if (dock) dock.classList.toggle("hidden-for-hero", !def.canCombat);
+    const throwBtn = document.getElementById("btnThrow");
+    if (throwBtn) throwBtn.style.display = def.id === "orc" ? "none" : "";
+    combat.orcSwing = null;
+    combat.orcBlockT = 0;
     if (hpEl) hpEl.classList.toggle("hidden-for-hero", !def.canCombat);
     const ov = document.getElementById("heroPickerOverlay");
     if (ov) ov.classList.add("hidden");
@@ -3903,6 +4205,9 @@
       openHeroPicker: () => { if (window.__OPEN_HERO_PICKER__) window.__OPEN_HERO_PICKER__(); },
       getHeroes: () => HERO_CATALOG.map((h) => ({ id: h.id, name: h.name, canCombat: h.canCombat, height: h.height })),
       getCurrentHero: () => currentHeroId,
+      getFrameCycle: () => lastFrameCycle,
+      getHeroMotion: () => ({ id: currentHeroId, angle: hero.angle, state: hero.state, animTime: hero.animTime, dir: dirNameFromAngle(hero.angle) }),
+      getOrcCombat: () => ({ swing: combat.orcSwing ? { t: combat.orcSwing.t, dur: combat.orcSwing.dur, hit: combat.orcSwing.hit } : null, blockT: combat.orcBlockT, blocks: combat.orcBlocks, hitStop: combat.hitStop }),
       isPointBlocked: (x, y) => isPointBlockedOnGround(x, y, 4),
       getFacing: (kind, angle, state = "walk") => {
         const p = choosePose(kind, angle, state);

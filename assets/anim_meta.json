@@ -1,0 +1,45 @@
+{
+ "version": 9,
+ "note": "Per-hero, per-direction frame cycles cut from video. Add a hero key and direction cycles; the engine picks the cycle whose dirs contain the movement direction.",
+ "heroes": {
+  "orc": {
+   "front": {
+    "src": "assets/heroes/frames/orc_walk_front.webp",
+    "frames": 16,
+    "fw": 391,
+    "fh": 489,
+    "anchorX": 210,
+    "anchorY": 469,
+    "contentTop": 10,
+    "dirs": [
+     "down",
+     "down-left",
+     "down-right"
+    ],
+    "states": [
+     "walk",
+     "run"
+    ],
+    "sourceFrames": [
+     33,
+     35,
+     37,
+     38,
+     40,
+     42,
+     44,
+     46,
+     48,
+     49,
+     51,
+     53,
+     55,
+     57,
+     58,
+     60
+    ],
+    "loopSeconds": 1.812
+   }
+  }
+ }
+}
