@@ -895,3 +895,45 @@ html, body, #app {
   .carousel-track { height: 176px; }
   .carousel-item { width: 124px; height: 124px; margin-left: -62px; margin-top: -62px; }
 }
+
+/* v6: 3-map picker + Forest Troll Boss HP Bar */
+.map-picker-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important; }
+.boss-bar {
+  position: fixed;
+  top: calc(max(14px, env(safe-area-inset-top)) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, 78vw);
+  padding: 8px 14px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(40, 18, 14, 0.92), rgba(22, 10, 8, 0.94));
+  border: 1.5px solid #d98245;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+  z-index: 28;
+  pointer-events: none;
+}
+.boss-bar.hidden { display: none; }
+.boss-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f6cfa0;
+  margin-bottom: 5px;
+}
+.boss-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 200, 140, 0.3);
+  overflow: hidden;
+}
+.boss-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #a61c1c, #e04f2a, #f29d38);
+  transition: width 0.18s ease-out;
+}

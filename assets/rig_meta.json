@@ -174,169 +174,169 @@
   "heroes": {
     "orc": {
       "stand_front": {
-        "w": 155,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 23,
-        "hipXR": 95,
+        "w": 157,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 29,
+        "hipXR": 96,
         "isSide": false
       },
       "stand_fr": {
-        "w": 118,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 23,
-        "hipXR": 76,
+        "w": 155,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 25,
+        "hipXR": 104,
         "isSide": false
       },
       "stand_back": {
-        "w": 128,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 18,
-        "hipXR": 77,
+        "w": 155,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 30,
+        "hipXR": 97,
         "isSide": false
       },
       "stand_right": {
-        "w": 106,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 60,
-        "hipXR": 60,
+        "w": 113,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 65,
+        "hipXR": 65,
         "isSide": true
       }
     },
     "tavern": {
       "stand_front": {
         "w": 100,
-        "h": 192,
-        "hipY": 163,
+        "h": 196,
+        "hipY": 165,
         "hipXL": 17,
         "hipXR": 62,
         "isSide": false
       },
       "stand_fr": {
         "w": 79,
-        "h": 192,
-        "hipY": 163,
-        "hipXL": 28,
-        "hipXR": 62,
+        "h": 196,
+        "hipY": 165,
+        "hipXL": 29,
+        "hipXR": 63,
         "isSide": false
       },
       "stand_back": {
         "w": 93,
-        "h": 192,
-        "hipY": 163,
-        "hipXL": 37,
+        "h": 196,
+        "hipY": 165,
+        "hipXL": 39,
         "hipXR": 75,
         "isSide": false
       },
       "stand_right": {
         "w": 72,
-        "h": 192,
-        "hipY": 163,
-        "hipXL": 27,
-        "hipXR": 27,
+        "h": 196,
+        "hipY": 165,
+        "hipXL": 28,
+        "hipXR": 28,
         "isSide": true
       }
     },
     "elf": {
       "stand_front": {
-        "w": 120,
-        "h": 192,
-        "hipY": 111,
+        "w": 130,
+        "h": 196,
+        "hipY": 114,
         "hipXL": 26,
         "hipXR": 74,
         "isSide": false
       },
       "stand_fr": {
-        "w": 95,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 41,
-        "hipXR": 73,
+        "w": 98,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 44,
+        "hipXR": 75,
         "isSide": false
       },
       "stand_back": {
         "w": 102,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 41,
-        "hipXR": 80,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 26,
+        "hipXR": 62,
         "isSide": false
       },
       "stand_right": {
-        "w": 82,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 51,
-        "hipXR": 51,
+        "w": 101,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 60,
+        "hipXR": 60,
         "isSide": true
       }
     },
     "minotaur": {
       "stand_front": {
-        "w": 151,
-        "h": 192,
-        "hipY": 121,
-        "hipXL": 20,
-        "hipXR": 90,
+        "w": 157,
+        "h": 196,
+        "hipY": 123,
+        "hipXL": 30,
+        "hipXR": 97,
         "isSide": false
       },
       "stand_fr": {
-        "w": 119,
-        "h": 192,
-        "hipY": 121,
-        "hipXL": 17,
-        "hipXR": 71,
+        "w": 154,
+        "h": 196,
+        "hipY": 123,
+        "hipXL": 24,
+        "hipXR": 96,
         "isSide": false
       },
       "stand_back": {
-        "w": 137,
-        "h": 192,
-        "hipY": 121,
-        "hipXL": 17,
-        "hipXR": 83,
+        "w": 156,
+        "h": 196,
+        "hipY": 123,
+        "hipXL": 27,
+        "hipXR": 99,
         "isSide": false
       },
       "stand_right": {
-        "w": 108,
-        "h": 192,
-        "hipY": 121,
-        "hipXL": 59,
-        "hipXR": 59,
+        "w": 151,
+        "h": 196,
+        "hipY": 123,
+        "hipXL": 46,
+        "hipXR": 46,
         "isSide": true
       }
     },
     "sorceress": {
       "stand_front": {
-        "w": 97,
-        "h": 192,
-        "hipY": 109,
+        "w": 96,
+        "h": 196,
+        "hipY": 112,
         "hipXL": 34,
         "hipXR": 70,
         "isSide": false
       },
       "stand_fr": {
-        "w": 95,
-        "h": 192,
-        "hipY": 109,
+        "w": 94,
+        "h": 196,
+        "hipY": 112,
         "hipXL": 47,
-        "hipXR": 76,
+        "hipXR": 77,
         "isSide": false
       },
       "stand_back": {
         "w": 94,
-        "h": 192,
-        "hipY": 109,
-        "hipXL": 35,
+        "h": 196,
+        "hipY": 112,
+        "hipXL": 36,
         "hipXR": 68,
         "isSide": false
       },
       "stand_right": {
         "w": 79,
-        "h": 192,
-        "hipY": 109,
+        "h": 196,
+        "hipY": 112,
         "hipXL": 45,
         "hipXR": 45,
         "isSide": true
@@ -344,275 +344,309 @@
     },
     "dwarf": {
       "stand_front": {
-        "w": 105,
-        "h": 192,
-        "hipY": 125,
-        "hipXL": 26,
-        "hipXR": 73,
+        "w": 119,
+        "h": 196,
+        "hipY": 127,
+        "hipXL": 35,
+        "hipXR": 84,
         "isSide": false
       },
       "stand_fr": {
-        "w": 72,
-        "h": 192,
-        "hipY": 125,
-        "hipXL": 16,
-        "hipXR": 47,
+        "w": 101,
+        "h": 196,
+        "hipY": 127,
+        "hipXL": 26,
+        "hipXR": 69,
         "isSide": false
       },
       "stand_back": {
-        "w": 82,
-        "h": 192,
-        "hipY": 125,
-        "hipXL": 31,
-        "hipXR": 66,
+        "w": 116,
+        "h": 196,
+        "hipY": 127,
+        "hipXL": 38,
+        "hipXR": 82,
         "isSide": false
       },
       "stand_right": {
-        "w": 91,
-        "h": 192,
-        "hipY": 125,
-        "hipXL": 37,
-        "hipXR": 37,
+        "w": 104,
+        "h": 196,
+        "hipY": 127,
+        "hipXL": 52,
+        "hipXR": 52,
         "isSide": true
       }
     },
     "pirate": {
       "stand_front": {
-        "w": 137,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 27,
+        "w": 136,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 29,
         "hipXR": 85,
         "isSide": false
       },
       "stand_fr": {
-        "w": 108,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 22,
-        "hipXR": 68,
+        "w": 112,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 28,
+        "hipXR": 69,
         "isSide": false
       },
       "stand_back": {
-        "w": 91,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 26,
-        "hipXR": 67,
+        "w": 94,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 20,
+        "hipXR": 56,
         "isSide": false
       },
       "stand_right": {
-        "w": 113,
-        "h": 192,
-        "hipY": 111,
-        "hipXL": 68,
-        "hipXR": 68,
+        "w": 114,
+        "h": 196,
+        "hipY": 114,
+        "hipXL": 66,
+        "hipXR": 66,
         "isSide": true
       }
     },
     "mole": {
       "stand_front": {
-        "w": 125,
-        "h": 192,
-        "hipY": 127,
-        "hipXL": 26,
-        "hipXR": 72,
+        "w": 126,
+        "h": 196,
+        "hipY": 129,
+        "hipXL": 43,
+        "hipXR": 87,
         "isSide": false
       },
       "stand_fr": {
-        "w": 110,
-        "h": 192,
-        "hipY": 127,
-        "hipXL": 36,
-        "hipXR": 76,
+        "w": 133,
+        "h": 196,
+        "hipY": 129,
+        "hipXL": 27,
+        "hipXR": 80,
         "isSide": false
       },
       "stand_right": {
-        "w": 98,
-        "h": 192,
-        "hipY": 127,
-        "hipXL": 57,
-        "hipXR": 57,
+        "w": 104,
+        "h": 196,
+        "hipY": 129,
+        "hipXL": 58,
+        "hipXR": 58,
         "isSide": true
       },
       "stand_back": {
-        "w": 114,
-        "h": 192,
-        "hipY": 127,
-        "hipXL": 51,
-        "hipXR": 90,
+        "w": 134,
+        "h": 196,
+        "hipY": 129,
+        "hipXL": 31,
+        "hipXR": 77,
         "isSide": false
       }
     },
     "wolfman": {
       "stand_front": {
-        "w": 155,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 21,
-        "hipXR": 103,
+        "w": 159,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 25,
+        "hipXR": 104,
         "isSide": false
       },
       "stand_right": {
-        "w": 138,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 54,
-        "hipXR": 54,
+        "w": 125,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 52,
+        "hipXR": 52,
         "isSide": true
       },
       "stand_back": {
-        "w": 157,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 25,
-        "hipXR": 100,
+        "w": 154,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 24,
+        "hipXR": 98,
         "isSide": false
       },
       "stand_fr": {
-        "w": 138,
-        "h": 192,
-        "hipY": 119,
-        "hipXL": 25,
+        "w": 136,
+        "h": 196,
+        "hipY": 122,
+        "hipXL": 29,
         "hipXR": 83,
         "isSide": false
       }
     },
     "winged": {
       "stand_front": {
-        "w": 151,
-        "h": 192,
-        "hipY": 115,
-        "hipXL": 36,
-        "hipXR": 101,
+        "w": 162,
+        "h": 196,
+        "hipY": 118,
+        "hipXL": 28,
+        "hipXR": 106,
         "isSide": false
       },
       "stand_right": {
-        "w": 101,
-        "h": 192,
-        "hipY": 115,
-        "hipXL": 45,
-        "hipXR": 45,
+        "w": 128,
+        "h": 196,
+        "hipY": 118,
+        "hipXL": 60,
+        "hipXR": 60,
         "isSide": true
       },
       "stand_back": {
-        "w": 135,
-        "h": 192,
-        "hipY": 115,
-        "hipXL": 31,
-        "hipXR": 85,
+        "w": 156,
+        "h": 196,
+        "hipY": 118,
+        "hipXL": 26,
+        "hipXR": 102,
         "isSide": false
       },
       "stand_fr": {
         "w": 139,
-        "h": 192,
-        "hipY": 115,
+        "h": 196,
+        "hipY": 118,
         "hipXL": 58,
-        "hipXR": 108,
+        "hipXR": 107,
         "isSide": false
       }
     },
     "scribe": {
       "stand_front": {
-        "w": 141,
-        "h": 192,
-        "hipY": 129,
-        "hipXL": 32,
-        "hipXR": 80,
+        "w": 144,
+        "h": 196,
+        "hipY": 131,
+        "hipXL": 33,
+        "hipXR": 82,
         "isSide": false
       },
       "stand_right": {
-        "w": 112,
-        "h": 192,
-        "hipY": 129,
-        "hipXL": 42,
-        "hipXR": 42,
+        "w": 167,
+        "h": 196,
+        "hipY": 131,
+        "hipXL": 68,
+        "hipXR": 68,
         "isSide": true
       },
       "stand_back": {
-        "w": 128,
-        "h": 192,
-        "hipY": 129,
-        "hipXL": 51,
-        "hipXR": 91,
+        "w": 132,
+        "h": 196,
+        "hipY": 131,
+        "hipXL": 33,
+        "hipXR": 74,
         "isSide": false
       },
       "stand_fr": {
-        "w": 116,
-        "h": 192,
-        "hipY": 129,
-        "hipXL": 26,
-        "hipXR": 64,
+        "w": 124,
+        "h": 196,
+        "hipY": 131,
+        "hipXL": 28,
+        "hipXR": 69,
         "isSide": false
       }
     },
     "scholar": {
       "stand_front": {
-        "w": 126,
-        "h": 192,
-        "hipY": 123,
-        "hipXL": 19,
-        "hipXR": 76,
+        "w": 135,
+        "h": 196,
+        "hipY": 125,
+        "hipXL": 22,
+        "hipXR": 78,
         "isSide": false
       },
       "stand_right": {
-        "w": 125,
-        "h": 192,
-        "hipY": 123,
-        "hipXL": 54,
-        "hipXR": 54,
+        "w": 155,
+        "h": 196,
+        "hipY": 125,
+        "hipXL": 80,
+        "hipXR": 80,
         "isSide": true
       },
       "stand_back": {
-        "w": 105,
-        "h": 192,
-        "hipY": 123,
-        "hipXL": 44,
-        "hipXR": 85,
+        "w": 156,
+        "h": 196,
+        "hipY": 125,
+        "hipXL": 25,
+        "hipXR": 100,
         "isSide": false
       },
       "stand_fr": {
-        "w": 114,
-        "h": 192,
-        "hipY": 123,
-        "hipXL": 42,
-        "hipXR": 82,
+        "w": 129,
+        "h": 196,
+        "hipY": 125,
+        "hipXL": 29,
+        "hipXR": 67,
         "isSide": false
       }
     },
     "bard": {
       "stand_front": {
-        "w": 139,
-        "h": 192,
-        "hipY": 117,
-        "hipXL": 57,
-        "hipXR": 115,
+        "w": 138,
+        "h": 196,
+        "hipY": 120,
+        "hipXL": 56,
+        "hipXR": 113,
         "isSide": false
       },
       "stand_right": {
-        "w": 108,
-        "h": 192,
-        "hipY": 117,
-        "hipXL": 46,
-        "hipXR": 46,
+        "w": 114,
+        "h": 196,
+        "hipY": 120,
+        "hipXL": 47,
+        "hipXR": 47,
         "isSide": true
       },
       "stand_back": {
-        "w": 116,
-        "h": 192,
-        "hipY": 117,
-        "hipXL": 26,
-        "hipXR": 72,
+        "w": 115,
+        "h": 196,
+        "hipY": 120,
+        "hipXL": 22,
+        "hipXR": 67,
         "isSide": false
       },
       "stand_fr": {
-        "w": 126,
-        "h": 192,
-        "hipY": 117,
-        "hipXL": 46,
-        "hipXR": 98,
+        "w": 125,
+        "h": 196,
+        "hipY": 120,
+        "hipXL": 45,
+        "hipXR": 94,
         "isSide": false
       }
+    }
+  },
+  "troll": {
+    "stand_front": {
+      "w": 222,
+      "h": 240,
+      "hipY": 158,
+      "hipXL": 45,
+      "hipXR": 132,
+      "isSide": false
+    },
+    "stand_right": {
+      "w": 147,
+      "h": 240,
+      "hipY": 158,
+      "hipXL": 66,
+      "hipXR": 66,
+      "isSide": true
+    },
+    "stand_back": {
+      "w": 190,
+      "h": 240,
+      "hipY": 158,
+      "hipXL": 55,
+      "hipXR": 131,
+      "isSide": false
+    },
+    "stand_fr": {
+      "w": 206,
+      "h": 240,
+      "hipY": 158,
+      "hipXL": 32,
+      "hipXR": 118,
+      "isSide": false
     }
   }
 }

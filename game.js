@@ -31,6 +31,17 @@
       tilesDir: "assets/tiles",
       hasKing: true,
     },
+    vesnice: {
+      id: "vesnice",
+      title: "Vesnice",
+      bannerLabel: "VESNICE · OKRAJ HVOZDU",
+      minimapTitle: "VESNICE",
+      metaUrl: "assets/vesnice/map_meta.json",
+      zonesUrl: "assets/vesnice/zones.json",
+      minimapUrl: "assets/vesnice/minimap.webp",
+      tilesDir: "assets/vesnice/tiles",
+      hasKing: false,
+    },
     sun_city: {
       id: "sun_city",
       title: "Chrám Slunce",
@@ -87,7 +98,9 @@
   function currentHeroDef() { return HERO_CATALOG.find((h) => h.id === currentHeroId) || HERO_CATALOG[0]; }
   const goblinParts = {}; // pose -> { torso, legL, legR }
   const guardParts = {};  // pose -> { torso, legL, legR }
-  const skretParts = {};  // pose -> { torso, legL, legR }
+  const skretParts = {};
+  const trollParts = {};
+  const trollCombatImgs = {};  // pose -> { torso, legL, legR }
   const kingParts = {};   // pose -> { torso, legL, legR }
   const skretCombatImgs = {};
   const SKRET_COMBAT_FILES = [
@@ -707,7 +720,7 @@
       const wp1 = g.waypoints[1] || wp0;
       guards.push({
         id: g.id,
-        name: g.name || zones.npcLabel || "Elfský strážný",
+        name: g.name || g.npcLabel || zones.npcLabel || "Elfský strážný",
         npcKind: g.npcKind || zones.npcKind || "guard",
         pair: g.pair,
         patrolPath: null,
@@ -724,9 +737,12 @@
         state: "walk",
         pauseTimer: 0,
         animTime: (idx % 2) * 0.45, // slight natural step offset in marching pairs
-        heightWorld: 104,
-        hp: 5,
-        maxHp: 5,
+        isBoss: Boolean(g.isBoss),
+        heightWorld: g.heightWorld || 104,
+        hp: g.maxHp || 5,
+        maxHp: g.maxHp || 5,
+        stompPhase: 0,
+        bossAtkCount: 0,
         dead: false,
         dying: false,
         deathT: 0,
@@ -811,7 +827,18 @@
         } else {
           g.patrolPath = null;
         }
-        g.animTime += dt * 6.8;
+        g.animTime += dt * (g.isBoss ? 5.2 : 6.8);
+        if (g.isBoss) {
+          const prevBeat = Math.floor((g.stompPhase || 0) / Math.PI);
+          g.stompPhase = (g.stompPhase || 0) + dt * 5.2;
+          if (Math.floor(g.stompPhase / Math.PI) > prevBeat) {
+            const distH = Math.hypot(hero.x - g.x, hero.y - g.y);
+            if (distH < 440) {
+              spawnDust(g.x, g.y + 2, true);
+              if (distH < 280) combat.shake = Math.max(combat.shake, 0.07);
+            }
+          }
+        }
       }
     }
   }
@@ -868,16 +895,17 @@
 
   function drawArticulatedCharacter(opts) {
     const { kind, x, y, z, angle, state, animTime, idleTime, heightWorld, isHero, jumpProgress } = opts;
-    const isCustomHero = (kind !== "goblin" && kind !== "guard" && kind !== "skret" && kind !== "king");
-    const partsMap = kind === "goblin" ? goblinParts : kind === "skret" ? skretParts : isCustomHero ? (heroRosterParts[kind] || goblinParts) : guardParts;
-    const metaMap  = kind === "goblin" ? rigMeta.goblin : kind === "skret" ? rigMeta.skret : isCustomHero ? ((rigMeta.heroes && rigMeta.heroes[kind]) || rigMeta.goblin) : rigMeta.guard;
+    const isCustomHero = (kind !== "goblin" && kind !== "guard" && kind !== "skret" && kind !== "king" && kind !== "troll");
+    const partsMap = kind === "goblin" ? goblinParts : kind === "skret" ? skretParts : kind === "troll" ? trollParts : isCustomHero ? (heroRosterParts[kind] || goblinParts) : guardParts;
+    const metaMap  = kind === "goblin" ? rigMeta.goblin : kind === "skret" ? rigMeta.skret : kind === "troll" ? rigMeta.troll : isCustomHero ? ((rigMeta.heroes && rigMeta.heroes[kind]) || rigMeta.goblin) : rigMeta.guard;
 
     // Ground shadow stays on ground (or object top) while character elevates by z!
     const shadowScale = clamp(1.0 - z * 0.005, 0.58, 1.0);
     ctx.save();
     ctx.fillStyle = isHero ? "rgba(8, 6, 4, 0.48)" : "rgba(8, 6, 4, 0.42)";
     ctx.beginPath();
-    ctx.ellipse(x, y + 2, (isHero ? 21 : 23) * shadowScale, (isHero ? 10 : 10.5) * shadowScale, 0, 0, Math.PI * 2);
+    const shMul = kind === "troll" ? 1.85 : (heightWorld > 108 ? 1.22 : 1.0);
+    ctx.ellipse(x, y + 2, (isHero ? 21 : 23) * shMul * shadowScale, (isHero ? 10 : 10.5) * shMul * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (isHero) {
@@ -956,52 +984,58 @@
     if (isMoving) {
       const s = Math.sin(animTime);
       const c = Math.cos(animTime);
-      // Synced 2x vertical step bounce (NO sideways wobble!)
-      bobY = -Math.abs(c) * (isRun ? 4.8 : 2.6);
+      const s2 = Math.sin(animTime * 2);
+      const lag = Math.sin(animTime - 0.55); // natural secondary follow-through
+      const isHeavy = kind === "troll";
+      // Elastic step bounce + subtle footstrike squash/stretch
+      const stepPulse = Math.abs(c);
+      bobY = -stepPulse * (isRun ? 6.2 : isHeavy ? 4.4 : 3.4);
+      const sqAmp = isRun ? 0.052 : isHeavy ? 0.048 : 0.028;
+      squashY = 1 + (stepPulse - 0.45) * sqAmp;
+      squashX = 1 - (stepPulse - 0.45) * (sqAmp * 0.72);
       if (pm.isSide) {
-        const amp = isRun ? 0.56 : 0.44; // radians (~25° walk, ~32° run)
-        // Forward-walking stride (foot lifts while swinging forward +X, planted while pushing back -X)
+        const amp = isRun ? 0.62 : isHeavy ? 0.42 : 0.48;
         angL = -s * amp;
         angR =  s * amp;
-        liftL = Math.max(0,  c) * (isRun ? 8.5 : 4.8);
-        liftR = Math.max(0, -c) * (isRun ? 8.5 : 4.8);
-        dxL =  s * (isRun ? 6.5 : 3.2);
-        dxR = -s * (isRun ? 6.5 : 3.2);
-        syL = 1 - Math.max(0,  c) * (isRun ? 0.14 : 0.08);
-        syR = 1 - Math.max(0, -c) * (isRun ? 0.14 : 0.08);
+        liftL = Math.max(0,  c) * (isRun ? 10.5 : isHeavy ? 7.2 : 6.0);
+        liftR = Math.max(0, -c) * (isRun ? 10.5 : isHeavy ? 7.2 : 6.0);
+        dxL =  s * (isRun ? 7.8 : isHeavy ? 4.8 : 4.2);
+        dxR = -s * (isRun ? 7.8 : isHeavy ? 4.8 : 4.2);
+        // Knee-bend shortening on forward swing
+        syL = 1 - Math.max(0,  c) * (isRun ? 0.17 : 0.11);
+        syR = 1 - Math.max(0, -c) * (isRun ? 0.17 : 0.11);
+        torsoLean = (isRun ? 0.16 : isHeavy ? 0.07 : 0.05) + lag * (isRun ? 0.045 : 0.025);
       } else {
-        const amp = isRun ? 0.40 : 0.27; // radians (~15.5° walk, ~23° run)
+        const amp = isRun ? 0.44 : isHeavy ? 0.30 : 0.31;
         angL =  s * amp;
         angR = -s * amp;
-        liftL = Math.max(0,  s) * (isRun ? 10.5 : 6.2);
-        liftR = Math.max(0, -s) * (isRun ? 10.5 : 6.2);
-        syL = 1 - Math.max(0,  s) * (isRun ? 0.15 : 0.09);
-        syR = 1 - Math.max(0, -s) * (isRun ? 0.15 : 0.09);
+        liftL = Math.max(0,  s) * (isRun ? 12.0 : isHeavy ? 8.0 : 7.4);
+        liftR = Math.max(0, -s) * (isRun ? 12.0 : isHeavy ? 8.0 : 7.4);
+        syL = 1 - Math.max(0,  s) * (isRun ? 0.17 : 0.11);
+        syR = 1 - Math.max(0, -s) * (isRun ? 0.17 : 0.11);
+        // Subtle hip-sway counter-rotation in front/back views
+        torsoLean = -s * (isHeavy ? 0.055 : isRun ? 0.048 : 0.032) + s2 * 0.008;
       }
-      if (isRun) torsoLean = 0.13; // forward sprint lean
       if (isCustomHero) {
         const hd = currentHeroDef();
         if (hd.dressSway || hd.wingSway || hd.tailSway || hd.capeSway) {
-          torsoLean += Math.sin(animTime * 1.1) * (hd.wingSway ? 0.055 : 0.035);
+          torsoLean += lag * (hd.wingSway ? 0.068 : 0.045);
         }
       }
     } else if (isJump) {
-      // Dynamic jump tuck & squash/stretch!
       const p = jumpProgress || 0.5;
-      angL = -0.35;
-      angR =  0.42;
-      liftL = 7;
-      liftR = 9;
-      syL = 0.86;
-      syR = 0.84;
-      torsoLean = 0.12;
-      if (p < 0.15 || p > 0.85) { squashX = 1.09; squashY = 0.91; }
-      else { squashX = 0.95; squashY = 1.06; }
+      angL = -0.38; angR = 0.44;
+      liftL = 8; liftR = 10;
+      syL = 0.85; syR = 0.83;
+      torsoLean = 0.14;
+      if (p < 0.16 || p > 0.84) { squashX = 1.11; squashY = 0.89; }
+      else { squashX = 0.94; squashY = 1.07; }
     } else {
-      // Calm breathing idle
+      // Alive idle breathing + subtle weight shift
       const b = Math.sin(animTime);
-      squashY = 1 + b * 0.013;
-      squashX = 1 - b * 0.007;
+      squashY = 1 + b * 0.018;
+      squashX = 1 - b * 0.010;
+      torsoLean = Math.sin(animTime * 0.5) * 0.016;
     }
 
     // Transform to character anchor at feet (x, y - z + bobY)
@@ -1686,7 +1720,7 @@
     if (!g || g.dead || g.dying) return;
     // block chance: every 3rd incoming hit, unless already staggered by combo
     g.incoming = (g.incoming || 0) + 1;
-    if (g.incoming % 3 === 2) {
+    if (g.isBoss ? (g.incoming % 6 === 5) : (g.incoming % 3 === 2)) {
       g.blockT = 0.55;
       g.pose = g.incoming % 2 === 0 ? "guard_planted" : "guard_block";
       g.poseT = 0.55;
@@ -1821,6 +1855,21 @@
   }
 
   function updateCombat(dt) {
+    const bossBar = document.getElementById("bossBar");
+    if (bossBar) {
+      const boss = guards.find((x) => x.isBoss);
+      if (boss && !boss.dead) {
+        bossBar.classList.remove("hidden");
+        const bn = document.getElementById("bossBarName");
+        const bt = document.getElementById("bossBarHpText");
+        const bf = document.getElementById("bossBarFill");
+        if (bn) bn.textContent = (boss.name || "LESNÍ TROLL").toUpperCase();
+        if (bt) bt.textContent = Math.max(0, boss.hp) + "/" + boss.maxHp;
+        if (bf) bf.style.width = Math.round((Math.max(0, boss.hp) / boss.maxHp) * 100) + "%";
+      } else {
+        bossBar.classList.add("hidden");
+      }
+    }
     if (combat.throwCd > 0) combat.throwCd = Math.max(0, combat.throwCd - dt);
     if (combat.meleeCd > 0) combat.meleeCd = Math.max(0, combat.meleeCd - dt);
     if (combat.poseT > 0) {
@@ -1875,6 +1924,14 @@
       }
       if (g.dying) {
         g.deathT += dt;
+        if (g.npcKind === "troll") {
+          if (g.deathT >= 1.15) {
+            g.dying = false; g.dead = true;
+            combat.shake = Math.max(combat.shake, 0.28);
+            spawnDust(g.x, g.y + 6, true);
+          }
+          continue;
+        }
         const isSkret = g.npcKind === "skret";
         const maxIdx = isSkret ? 5 : 11;
         const dur = isSkret ? 1.25 : 1.7;
@@ -1890,6 +1947,21 @@
 
     if (combat.dead) {
       updateCooldownUi();
+    const bossBar = document.getElementById("bossBar");
+    if (bossBar) {
+      const boss = guards.find((x) => x.isBoss);
+      if (boss && !boss.dead) {
+        bossBar.classList.remove("hidden");
+        const bn = document.getElementById("bossBarName");
+        const bt = document.getElementById("bossBarHpText");
+        const bf = document.getElementById("bossBarFill");
+        if (bn) bn.textContent = (boss.name || "LESNÍ TROLL").toUpperCase();
+        if (bt) bt.textContent = Math.max(0, boss.hp) + "/" + boss.maxHp;
+        if (bf) bf.style.width = Math.round((Math.max(0, boss.hp) / boss.maxHp) * 100) + "%";
+      } else {
+        bossBar.classList.add("hidden");
+      }
+    }
       updateCombatHud();
       return;
     }
@@ -1961,11 +2033,32 @@
         g.atkCd = (g.atkCd || 0) - dt;
         if (g.blockT > 0) continue;
         if (g.atkCd <= 0) {
-          g.atkCd = 1.35 + Math.random() * 0.45;
-          g.atkIndex = (g.atkIndex || 0) + 1;
-          g.pose = GUARD_ATTACKS[g.atkIndex % GUARD_ATTACKS.length];
-          g.poseT = 0.42;
-          hurtGoblin(1);
+          if (g.isBoss) {
+            g.bossAtkCount = (g.bossAtkCount || 0) + 1;
+            const isSmash = (g.bossAtkCount % 2 === 0);
+            g.pose = isSmash ? "troll_smash" : "troll_swing";
+            g.poseT = isSmash ? 0.65 : 0.50;
+            g.atkCd = isSmash ? 1.85 : 1.45;
+            combat.shake = Math.max(combat.shake, isSmash ? 0.36 : 0.22);
+            if (isSmash) {
+              addFx("shock", g.x, g.y + 2, null, "#e8a958");
+              spawnDust(g.x, g.y + 4, true);
+              if (hero.z < 18) {
+                hurtGoblin(3);
+                const ka = Math.atan2(hero.y - g.y, hero.x - g.x);
+                const kx = hero.x + Math.cos(ka) * 44, ky = hero.y + Math.sin(ka) * 30;
+                if (!isPointBlockedOnGround(kx, ky, 6)) { hero.x = kx; hero.y = ky; }
+              }
+            } else {
+              hurtGoblin(2);
+            }
+          } else {
+            g.atkCd = 1.35 + Math.random() * 0.45;
+            g.atkIndex = (g.atkIndex || 0) + 1;
+            g.pose = GUARD_ATTACKS[g.atkIndex % GUARD_ATTACKS.length];
+            g.poseT = 0.42;
+            hurtGoblin(1);
+          }
         } else if (!g.pose) {
           g.pose = "guard_ready";
           g.poseT = 0.2;
@@ -2040,6 +2133,27 @@
   function drawCorpses() {
     for (const g of guards) {
       if (!g.dead && !g.dying) continue;
+      if (g.npcKind === "troll") {
+        const p = g.dead ? 1.0 : clamp((g.deathT || 0) / 1.15, 0, 1);
+        const img = trollCombatImgs.kneel || trollCombatImgs.smash;
+        if (img && img.complete) {
+          const scale = (g.heightWorld * 0.92) / img.height;
+          const w = img.width * scale, h = img.height * scale;
+          const topple = p < 0.35 ? 0 : Math.pow((p - 0.35) / 0.65, 1.6);
+          const rot = topple * (Math.PI * 0.48);
+          ctx.save();
+          ctx.fillStyle = "rgba(8,6,4,0.34)";
+          ctx.beginPath();
+          ctx.ellipse(g.x + topple * 28, g.y + 4, 48 + topple * 26, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.translate(g.x, g.y + 4);
+          if (facingLeft(g.angle)) ctx.scale(-1, 1);
+          ctx.rotate(rot);
+          ctx.drawImage(img, -w * 0.5, -h + 10, w, h);
+          ctx.restore();
+        }
+        continue;
+      }
       const isSkret = g.npcKind === "skret";
       const maxIdx = isSkret ? 5 : 11;
       const idx = g.dead ? maxIdx : (g.deathFrame || 0);
@@ -2065,7 +2179,12 @@
     let pose = g.pose || (g.combat ? "guard_ready" : null);
     let img = null;
     if (pose) {
-      if (isSkret) {
+      if (g.npcKind === "troll") {
+        if (pose === "troll_smash") img = trollCombatImgs.smash;
+        else if (pose === "troll_swing") img = trollCombatImgs.swing;
+        else if (pose === "guard_block") img = trollCombatImgs.kneel;
+        else img = trollCombatImgs.charge || trollCombatImgs.swing;
+      } else if (isSkret) {
         const sp = pose.replace(/^guard_/, "skret_").replace("skret_spark", "skret_thrust");
         img = skretCombatImgs[sp] || skretCombatImgs.skret_ready;
       } else {
@@ -2089,7 +2208,7 @@
     }
     if (img) drawCombatSprite(img, g.x, g.y, g.heightWorld * (pose === "guard_cry" ? 1.02 : 1), facingLeft(g.angle));
     else drawArticulatedCharacter({
-      kind: isSkret ? "skret" : "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
+      kind: g.npcKind || "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
       animTime: g.animTime, idleTime: 0, heightWorld: g.heightWorld, isHero: false,
     });
     if (g.hurtFlash > 0) {
@@ -2197,7 +2316,14 @@
       const t = f.age / f.maxAge;
       ctx.save();
       ctx.globalAlpha = 1 - t;
-      if (f.kind === "spark") {
+      if (f.kind === "shock") {
+        const r = 20 + t * 135;
+        ctx.strokeStyle = f.color || "#e8a958";
+        ctx.lineWidth = 5 * (1 - t);
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, r, r * 0.52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (f.kind === "spark") {
         ctx.strokeStyle = f.color || "#ffe08a";
         ctx.lineWidth = 2;
         for (let i = 0; i < 6; i++) {
@@ -2599,9 +2725,12 @@
         sortY: wolfCompanion.y,
         draw: () => {
           const w = wolfCompanion;
-          const bob = w.moving ? Math.abs(Math.sin(w.animTime)) * 5.0 : Math.sin(w.animTime) * 0.8;
-          const tilt = w.moving ? Math.sin(w.animTime) * 0.09 : 0;
-          const drawH = 54;
+          const phase = Math.sin(w.animTime);
+          const bob = w.moving ? Math.abs(phase) * 7.0 : Math.sin(w.animTime) * 1.1;
+          const tilt = w.moving ? Math.cos(w.animTime) * 0.11 : Math.sin(w.animTime * 0.6) * 0.015;
+          const wSqX = w.moving ? (1 + Math.abs(phase) * 0.08 - 0.03) : (1 - Math.sin(w.animTime) * 0.012);
+          const wSqY = w.moving ? (1 - Math.abs(phase) * 0.06 + 0.03) : (1 + Math.sin(w.animTime) * 0.018);
+          const drawH = 60;
           const drawW = drawH * (wolfImg.naturalWidth / Math.max(1, wolfImg.naturalHeight));
           ctx.save();
           ctx.fillStyle = "rgba(8,6,4,0.38)";
@@ -2609,7 +2738,7 @@
           ctx.ellipse(w.x, w.y + 2, 22, 8.5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.translate(w.x, w.y - bob);
-          if (Math.cos(w.angle) < 0) ctx.scale(-1, 1);
+          ctx.scale((Math.cos(w.angle) < 0 ? -1 : 1) * wSqX, wSqY);
           ctx.rotate(tilt);
           ctx.drawImage(wolfImg, -drawW * 0.5, -drawH + 4, drawW, drawH);
           ctx.restore();
@@ -2972,6 +3101,19 @@
       loadRigParts("guard_parts", Object.keys(rigMeta.guard), guardParts),
       rigMeta.king ? loadRigParts("king_parts", Object.keys(rigMeta.king), kingParts) : Promise.resolve(),
       rigMeta.skret ? loadRigParts("skret_parts", Object.keys(rigMeta.skret), skretParts) : Promise.resolve(),
+      (async () => {
+        if (rigMeta.troll) {
+          await Promise.all(Object.keys(rigMeta.troll).map(async (pose) => {
+            trollParts[pose] = {};
+            for (const part of ["torso", "legL", "legR"]) {
+              trollParts[pose][part] = await loadImage("assets/troll_parts/troll_" + pose + "_" + part + ".webp");
+            }
+          }));
+        }
+        await Promise.all(["smash", "swing", "charge", "kneel"].map(async (k) => {
+          trollCombatImgs[k] = await loadImage("assets/troll_combat/" + k + ".webp");
+        }));
+      })(),
     ]);
     await Promise.all([
       ...COMBAT_FILES.map(async (name) => {

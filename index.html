@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Grumpstone: Telgarion — Demo v5</title>
+  <title>Grumpstone: Telgarion — Demo v6</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Crimson+Pro:wght@500;600&display=swap" rel="stylesheet" />
@@ -111,8 +111,24 @@
               <div class="map-card-desc">Pouštní přístavní město · 15 skřetích strážců</div>
             </div>
           </button>
+          <button class="map-card" data-map="vesnice" type="button">
+            <img src="assets/vesnice/minimap.webp" alt="Mapa Vesnice – les, louky a pole" />
+            <div class="map-card-body">
+              <div class="map-card-title">Vesnice</div>
+              <div class="map-card-desc">Les, louky a pole · boss Lesní troll</div>
+            </div>
+          </button>
         </div>
       </div>
+    </div>
+
+    <!-- Boss HP Bar (Vesnice Forest Troll) -->
+    <div id="bossBar" class="boss-bar hidden" aria-live="polite">
+      <div class="boss-bar-head">
+        <span id="bossBarName">LESNÍ TROLL</span>
+        <span id="bossBarHpText">22/22</span>
+      </div>
+      <div class="boss-bar-track"><div id="bossBarFill" class="boss-bar-fill"></div></div>
     </div>
 
     <!-- Bottom-left Zoom & Camera Controls -->
@@ -170,7 +186,7 @@
     <aside id="minimapWrap" class="hud-panel minimap-wrap" aria-label="Minimapa Telgarionu">
       <div class="minimap-header">
         <span id="minimapTitle">TELGARION</span>
-        <span class="demo-tag">v5 · 2 MAPY</span>
+        <span class="demo-tag">v6 · 3 MAPY</span>
       </div>
       <canvas id="minimapCanvas" width="216" height="144"></canvas>
     </aside>
