@@ -1,6 +1,6 @@
 // Grumpstone: Offline kampaň – instalace (PWA), offline režim a automatické aktualizace
 (function () {
-  const VERSION = "Demo v12";
+  const VERSION = "Demo v13";
   const P = (window.__GS_PWA__ = { version: VERSION, prompt: null, waiting: null, reg: null, updateReady: false });
   const $ = (id) => document.getElementById(id);
   const ua = navigator.userAgent || "";

@@ -76,7 +76,7 @@
   const tileCache = new Map();
   const HERO_CATALOG = [
     { id: "goblin",    name: "Goblin",              sub: "Zvěd · boj, skok, šplhání",     height: 80,  canCombat: true,  canTraverse: true,  portrait: "assets/heroes/portraits/goblin.webp" },
-    { id: "snekryt",   name: "Šnekryt – Rytíř vlastní důležitosti", sub: "Mluvící šnek v ukradené rytířské zbroji, jehož ego je větší než jeho ulita", height: 104, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/snekryt.webp" },
+    { id: "snekryt",   name: "Šnekryt – Rytíř vlastní důležitosti", sub: "Mluvící šnek v ukradené rytířské zbroji · palcát, krytí ulitou", height: 104, canCombat: true, canTraverse: false, portrait: "assets/heroes/portraits/snekryt.webp" },
     { id: "orc",       name: "Bílý ork",            sub: "Válečník · sekera, široký sek", height: 112, canCombat: true,  canTraverse: false, portrait: "assets/heroes/portraits/orc.webp" },
     { id: "tavern",    name: "Šenkýřka",            sub: "Hospodská · chůze a běh",       height: 96,  canCombat: false, canTraverse: false, dressSway: true, portrait: "assets/heroes/portraits/tavern.webp" },
     { id: "elf",       name: "Elfí střelec",        sub: "Lovec s kuší · chůze a běh",    height: 98,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/elf.webp" },
@@ -1675,6 +1675,18 @@
   const ORC_SWING_DUR = 0.92;
   const ORC_IMPACT_AT = 0.46;     // podíl animace, kdy čepel dopadne
   const ORC_CLEAVE_DMG = 2;
+  // v13 Šnekryt – palcát
+  const SNEK_MELEE_RANGE = 74;
+  const SNEK_MELEE_CD = 1.5;       // pomalejší než Bílý ork (1.08)
+  const SNEK_SWING_DUR = 1.22;
+  const SNEK_IMPACT_AT = 0.56;
+  const SNEK_MACE_DMG = 3;
+  const SNEK_MAX_HP = 14;
+  const SNEK_BLOCK_CHANCE = 0.35;
+  const SNEK_POUND_CHANCE = 0.25;  // šance na úder do země: malá plošná rána + omráčení
+  const SNEK_LINES = ["Ve jménu… mě!", "Pokloň se, chátro!", "Tohle bude bolet. Mě ne.", "Za Šnekryta!"];
+  const snekImgs = {};
+  let snekMeta = null;
   const GUARD_REACH = 70;
   const HELP_RADIUS = 280;
   const combat = {
@@ -1707,6 +1719,14 @@
     orcBlockT: 0,
     orcBlockCd: 0,
     orcBlocks: 0,
+    snekSwing: null,  // { t, dur, hit, targetId, pound }
+    snekShellT: 0,    // krytí ulitou
+    snekShellCd: 0,
+    snekShells: 0,
+    snekImpact: null, // { t, x, y, pound }
+    snekPlumeT: 0,    // dokmit chocholu
+    snekDeathT: 0,
+    snekLineIdx: 0,
   };
   const MELEE_POSES = ["gob_leap", "gob_sweep", "gob_spin", "gob_stab", "gob_dash"];
   const GUARD_ATTACKS = ["guard_thrust", "guard_lunge", "guard_overhead", "guard_side", "guard_spark", "guard_charge"];
@@ -1770,7 +1790,7 @@
   }
 
   function startThrow() {
-    if (currentHeroId === "orc") return false; // Bílý ork nemá vrhací nůž
+    if (currentHeroId === "orc" || currentHeroId === "snekryt") return false; // Bílý ork ani Šnekryt nemají vrhací nůž
     if (!currentHeroDef().canCombat || combat.dead || combat.throwCd > 0) return false;
     let t = combatTarget();
     if (!t) { t = nearestLivingGuard(); if (t) selectGuard(t); }
@@ -1870,8 +1890,27 @@
       addFx("spark", hero.x, hero.y - hero.heightWorld * 0.55, null, "#ffe08a");
       return;
     }
+    // Šnekryt se občas schová do ulity (krytí „Ulita“)
+    if (currentHeroId === "snekryt" && combat.snekShellCd <= 0 && combat.snekShellT <= 0 && Math.random() < SNEK_BLOCK_CHANCE) {
+      combat.snekShellT = 0.85;
+      combat.snekShellCd = 2.2;
+      combat.snekShells++;
+      combat.calmT = 0;
+      const chip = Math.random() < 0.5 ? 1 : 0;
+      addFx("text", hero.x, hero.y - hero.heightWorld - 8, chip ? "Ulita! (-1)" : "Ulita! Tuk!", "#f6e7b0");
+      addFx("spark", hero.x, hero.y - hero.heightWorld * 0.45, null, "#ffe08a");
+      combat.snekImpact = { t: 0, x: hero.x, y: hero.y, pound: false, tuk: true };
+      if (chip > 0) {
+        combat.hp = Math.max(0, combat.hp - chip);
+        combat.guardHitsOnGoblin++;
+        if (combat.hp <= 0) snekDie();
+        updateGoblinHpBar();
+      }
+      return;
+    }
     combat.hp = Math.max(0, combat.hp - amount);
     combat.hurtT = 0.7;
+    if (currentHeroId === "snekryt") combat.snekPlumeT = 0.8;
     combat.calmT = 0;
     combat.guardHitsOnGoblin++;
     addFx("num", hero.x, hero.y - hero.heightWorld - hero.z, "-" + amount, "#ff6b6b");
@@ -1889,8 +1928,9 @@
       hero.path = [];
       hero.actionQueue = [];
       hero.activeAction = null;
+      if (currentHeroId === "snekryt") { combat.snekDeathT = 0; combat.snekSwing = null; addFx("text", hero.x, hero.y - hero.heightWorld - 10, "Šnek ustupuje… do ulity!", "#f6e7b0"); }
       const ov = document.getElementById("fallenOverlay");
-      if (ov) {
+      if (ov && currentHeroId !== "snekryt") {
         const h2 = ov.querySelector("h2");
         if (h2) h2.textContent = currentHeroDef().name + " padl";
         ov.classList.remove("hidden");
@@ -2001,6 +2041,66 @@
     combat.orcImpact = { t: 0, x: hero.x, y: hero.y, angle: hero.angle };
   }
 
+  function snekDie() {
+    if (combat.dead) return;
+    combat.dead = true;
+    combat.intent = null;
+    combat.snekSwing = null;
+    combat.snekDeathT = 0;
+    hero.state = "idle";
+    hero.path = [];
+    hero.actionQueue = [];
+    hero.activeAction = null;
+    addFx("text", hero.x, hero.y - hero.heightWorld - 10, "Šnek ustupuje… do ulity!", "#f6e7b0");
+    combat.snekDeathT = 0; // overlay až po pádu do ulity
+  }
+
+  function snekStagger(g, secs, knock) {
+    if (g.isBoss) secs *= 0.3; // troll je těžký, omráčení ho jen krátce zpomalí
+    g.staggerT = Math.max(g.staggerT || 0, secs);
+    g.atkCd = Math.max(g.atkCd || 0, secs);
+    if (knock > 0 && !g.isBoss) {
+      const ka = Math.atan2(g.y - hero.y, g.x - hero.x);
+      const kx = g.x + Math.cos(ka) * knock, ky = g.y + Math.sin(ka) * knock * 0.7;
+      if (!isPointBlockedOnGround(kx, ky, 6)) { g.x = kx; g.y = ky; }
+    }
+  }
+
+  function snekBash(sw) {
+    const primary = guards.find((g) => g.id === sw.targetId);
+    const pound = sw.pound;
+    let landed = false;
+    const hitOne = (g, dmg, stag, knock) => {
+      const before = combat.blocks;
+      damageGuard(g, dmg, true);
+      if (combat.blocks === before) { landed = true; if (!g.dead && !g.dying) snekStagger(g, stag, knock); return true; }
+      return false;
+    };
+    let ix = hero.x + Math.cos(hero.angle) * 46, iy = hero.y + Math.sin(hero.angle) * 30;
+    if (primary && !primary.dead && !primary.dying && Math.hypot(primary.x - hero.x, primary.y - hero.y) <= SNEK_MELEE_RANGE + 40) {
+      hitOne(primary, SNEK_MACE_DMG, pound ? 1.6 : 0.85, pound ? 34 : 26);
+      ix = primary.x; iy = primary.y;
+    }
+    if (pound) {
+      for (const g of guards) {
+        if (g === primary || g.dead || g.dying) continue;
+        if (Math.hypot(g.x - hero.x, g.y - hero.y) <= 112) hitOne(g, 1, 1.5, 18);
+      }
+      addFx("shock", ix, iy + 4, null, "#e8c27a");
+      addFx("text", hero.x, hero.y - hero.heightWorld - 26, "Úder do země!", "#ffd36a");
+    }
+    combat.shake = Math.max(combat.shake, landed ? (pound ? 0.62 : 0.5) : 0.22);
+    if (landed) combat.hitStop = pound ? 0.16 : 0.13;
+    combat.snekPlumeT = 0.9;
+    spawnDust(ix, iy + 4, true);
+    spawnDust(ix + 6, iy + 2, true);
+    combat.snekImpact = { t: 0, x: ix, y: iy, pound, tuk: false };
+    if (landed && Math.random() < 0.45) {
+      addFx("text", hero.x, hero.y - hero.heightWorld - 10, SNEK_LINES[combat.snekLineIdx % SNEK_LINES.length], "#ffe08a");
+      combat.snekLineIdx++;
+    }
+  }
+
   function updateCombat(dt) {
     const bossBar = document.getElementById("bossBar");
     if (bossBar) {
@@ -2026,6 +2126,30 @@
     if (combat.hurtT > 0) combat.hurtT -= dt;
     if (combat.orcBlockT > 0) combat.orcBlockT -= dt;
     if (combat.orcBlockCd > 0) combat.orcBlockCd -= dt;
+    if (combat.snekShellT > 0) combat.snekShellT -= dt;
+    if (combat.snekShellCd > 0) combat.snekShellCd -= dt;
+    if (combat.snekPlumeT > 0) combat.snekPlumeT -= dt;
+    if (combat.snekImpact) { combat.snekImpact.t += dt; if (combat.snekImpact.t > 0.6) combat.snekImpact = null; }
+    if (combat.dead && currentHeroId === "snekryt") {
+      combat.snekDeathT += dt;
+      if (combat.snekDeathT > 1.9) {
+        const ov = document.getElementById("fallenOverlay");
+        if (ov && ov.classList.contains("hidden")) {
+          const h2 = ov.querySelector("h2");
+          if (h2) h2.textContent = currentHeroDef().name + " padl";
+          ov.classList.remove("hidden");
+        }
+      }
+    }
+    if (combat.snekSwing) {
+      const sw = combat.snekSwing;
+      sw.t += dt;
+      if (!sw.hit && sw.t >= sw.dur * SNEK_IMPACT_AT) {
+        sw.hit = true;
+        snekBash(sw);
+      }
+      if (sw.t >= sw.dur || combat.dead || currentHeroId !== "snekryt") combat.snekSwing = null;
+    }
     if (combat.orcSwing) {
       const sw = combat.orcSwing;
       sw.t += dt;
@@ -2142,7 +2266,8 @@
         }
       } else if (combat.intent === "melee") {
         const orcFighter = currentHeroId === "orc";
-        const reach = orcFighter ? ORC_MELEE_RANGE : MELEE_RANGE;
+        const snekFighter = currentHeroId === "snekryt";
+        const reach = orcFighter ? ORC_MELEE_RANGE : snekFighter ? SNEK_MELEE_RANGE : MELEE_RANGE;
         if (dist <= reach && !elevated) {
           hero.path = [];
           hero.activeAction = null;
@@ -2153,6 +2278,12 @@
               combat.meleeCd = ORC_MELEE_CD;
               combat.attackIndex++;
               combat.orcSwing = { t: 0, dur: ORC_SWING_DUR, hit: false, targetId: target.id };
+            }
+          } else if (snekFighter) {
+            if (combat.meleeCd <= 0 && !combat.snekSwing) {
+              combat.meleeCd = SNEK_MELEE_CD;
+              combat.attackIndex++;
+              combat.snekSwing = { t: 0, dur: SNEK_SWING_DUR, hit: false, targetId: target.id, pound: combat.forcePound == null ? Math.random() < SNEK_POUND_CHANCE : Boolean(combat.forcePound) };
             }
           } else if (combat.meleeCd <= 0 && combat.poseT <= 0.05) {
             combat.meleeCd = combat.meleeCdMax;
@@ -2186,6 +2317,11 @@
         g.state = "idle";
         if (!g.pose || g.poseT <= 0) { g.pose = "guard_ready"; g.poseT = 0.4; }
         continue;
+      }
+      if (g.staggerT > 0) {
+        g.staggerT -= dt;
+        g.state = "idle";
+        continue; // omráčený / odhozený palcátem
       }
       if (dist > GUARD_REACH) {
         guardStepToward(g, hero.x, hero.y, dt, Math.max(96, g.speed * 1.45));
@@ -2569,8 +2705,261 @@
     return false;
   }
 
+  // ===== v13 Šnekryt: boj palcátem (palcát vyříznutý z video snímku jako samostatná vrstva) =====
+  function snekView() {
+    const dir = dirNameFromAngle(hero.angle);
+    const back = dir === "up" || dir === "up-left" || dir === "up-right";
+    const mirror = dir === "down-right" || dir === "right" || dir === "up-right";
+    return { key: back ? "back" : "front", mirror, back };
+  }
+
+  function snekMaceAngle(p, back, pound) {
+    // úhel palcátu v lokálních (nezrcadlených) souřadnicích, stupně; 0 = klidová poloha z videa
+    const D = Math.PI / 180;
+    const wind = back ? -34 : 62;          // nápřah: palcát zvednutý dozadu nad rameno
+    const strike = back ? 176 : -236;    // dopad: palcát dole vpředu
+    const ease = (u) => u * u * (3 - 2 * u);
+    if (p < 0.36) return wind * ease(p / 0.36) * D;                 // pomalý nápřah
+    if (p < SNEK_IMPACT_AT) {
+      const u = (p - 0.36) / (SNEK_IMPACT_AT - 0.36);
+      return (wind + (strike - wind) * u * u) * D;                  // zrychlující švih
+    }
+    if (p < 0.76) {
+      const u = (p - SNEK_IMPACT_AT) / (0.76 - SNEK_IMPACT_AT);
+      const bounce = Math.sin(u * Math.PI) * (pound ? 9 : 6);       // odraz po dopadu
+      return (strike + bounce) * D;
+    }
+    const u = ease((p - 0.76) / 0.24);
+    return (strike + (0 - strike) * u) * D;                          // návrat
+  }
+
+  function drawSnekLayers(view, o) {
+    const m = snekMeta[view.key];
+    const body = snekImgs[view.key + "_body"];
+    const mace = snekImgs[view.key + "_mace"];
+    if (!body || !mace || !m) return false;
+    const scale = hero.heightWorld / Math.max(1, m.anchorY - m.contentTop);
+    const side = view.mirror ? -1 : 1;
+    ctx.save();
+    ctx.translate(hero.x + (o.dx || 0), hero.y - hero.z + (o.dy || 0));
+    if (view.mirror) ctx.scale(-1, 1);
+    // otáčení celého těla kolem chodidel
+    ctx.rotate(o.rot || 0);
+    ctx.scale(o.sx || 1, o.sy || 1);
+    if (o.shear) ctx.transform(1, 0, o.shear, 1, 0, 0);
+    const ox = -m.anchorX * scale, oy = -m.anchorY * scale;
+    const dw = m.fw * scale, dh = m.fh * scale;
+    const drawMace = () => {
+      if (o.hideMace) return;
+      const px = (m.pivot[0] - m.anchorX) * scale;
+      const py = (m.pivot[1] - m.anchorY) * scale;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(o.maceAng || 0);
+      ctx.translate(-px, -py);
+      ctx.drawImage(mace, ox, oy, dw, dh);
+      ctx.restore();
+    };
+    // zezadu je palcát za tělem, zepředu před tělem
+    ctx.drawImage(body, ox, oy, dw, dh);
+    drawMace();
+    // dokmit chocholu: horní část (chochol) se posune proti pohybu
+    if (o.plume) {
+      ctx.save();
+      const cut = oy + dh * 0.30;
+      ctx.beginPath();
+      ctx.rect(ox - dw, oy - dh * 0.6, dw * 3, cut - (oy - dh * 0.6));
+      ctx.clip();
+      ctx.transform(1, 0, o.plume, 1, 0, 0);
+      ctx.drawImage(body, ox, oy, dw, dh);
+      ctx.restore();
+    }
+    ctx.restore();
+    return true;
+  }
+
+  function drawSnekShadow(sx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 6, 4, 0.48)";
+    ctx.beginPath();
+    ctx.ellipse(hero.x, hero.y + 2, 24 * (sx || 1), 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function snekMaceHeadWorld(view, ang, bodyRot) {
+    const m = snekMeta[view.key];
+    const scale = hero.heightWorld / Math.max(1, m.anchorY - m.contentTop);
+    const side = view.mirror ? -1 : 1;
+    let hx = (m.head[0] - m.pivot[0]) * scale, hy = (m.head[1] - m.pivot[1]) * scale;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    let rx = hx * c - hy * s, ry = hx * s + hy * c;
+    let px = (m.pivot[0] - m.anchorX) * scale + rx, py = (m.pivot[1] - m.anchorY) * scale + ry;
+    const cb = Math.cos(bodyRot || 0), sb = Math.sin(bodyRot || 0);
+    const bx = px * cb - py * sb, by = px * sb + py * cb;
+    return { x: hero.x + side * bx, y: hero.y - hero.z + by };
+  }
+
+  function drawSnekTrail(view, p, back, pound, bodyRot) {
+    if (p < 0.37 || p > 0.72) return;
+    const fade = p < 0.58 ? 1 : 1 - (p - 0.58) / 0.14;
+    ctx.save();
+    ctx.lineCap = "round";
+    const N = 9;
+    const pts = [];
+    for (let k = 0; k <= N; k++) {
+      const pp = Math.max(0.36, p - k * 0.022);
+      pts.push(snekMaceHeadWorld(view, snekMaceAngle(pp, back, pound), bodyRot));
+    }
+    for (let k = 0; k < N; k++) {
+      const a = Math.max(0, fade) * (1 - k / N);
+      ctx.globalAlpha = a * 0.75;
+      ctx.strokeStyle = k < 3 ? "#fffbe8" : "#e9d7a6";
+      ctx.lineWidth = (pound ? 16 : 12) * (1 - k / N) + 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pts[k].x, pts[k].y);
+      ctx.lineTo(pts[k + 1].x, pts[k + 1].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSnekImpact() {
+    const im = combat.snekImpact;
+    if (!im) return;
+    const t = clamp(im.t / 0.5, 0, 1);
+    ctx.save();
+    if (im.tuk) {
+      // „tuk“ – kroužek od ulity
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = "#f6e7b0";
+      ctx.lineWidth = 3 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.ellipse(im.x, im.y - hero.heightWorld * 0.45, 18 + t * 30, 12 + t * 20, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    // prach
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      const r = 8 + t * (im.pound ? 58 : 38);
+      ctx.globalAlpha = (1 - t) * 0.55;
+      ctx.fillStyle = "#cdb892";
+      ctx.beginPath();
+      ctx.ellipse(im.x + Math.cos(a) * r, im.y + 2 + Math.sin(a) * r * 0.35 - t * 10, 7 + t * 9, 4 + t * 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // jiskry
+    ctx.strokeStyle = "#fff1b0";
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI + (i / 7) * Math.PI + (i % 2) * 0.2;
+      const r0 = 6 + t * 22, r1 = r0 + 8 + (1 - t) * 8;
+      ctx.globalAlpha = 1 - t;
+      ctx.beginPath();
+      ctx.moveTo(im.x + Math.cos(a) * r0, im.y - 6 + Math.sin(a) * r0 * 0.8);
+      ctx.lineTo(im.x + Math.cos(a) * r1, im.y - 6 + Math.sin(a) * r1 * 0.8);
+      ctx.stroke();
+    }
+    if (im.pound) {
+      ctx.globalAlpha = (1 - t) * 0.8;
+      ctx.strokeStyle = "#f3d28a";
+      ctx.lineWidth = 4 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.ellipse(im.x, im.y + 3, 20 + t * 100, 10 + t * 50, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSnekCombat() {
+    if (!snekMeta) return false;
+    const view = snekView();
+    const side = view.mirror ? -1 : 1;
+    const plumeWob = combat.snekPlumeT > 0 ? Math.sin((0.9 - combat.snekPlumeT) * 22) * 0.22 * (combat.snekPlumeT / 0.9) * side : 0;
+
+    if (combat.dead) {
+      // pád na bok do ulity a dokmit
+      const t = combat.snekDeathT;
+      const fall = clamp(t / 0.55, 0, 1);
+      const e = fall * fall;
+      const wob = t > 0.55 ? Math.sin((t - 0.55) * 11) * Math.exp(-(t - 0.55) * 2.2) * 0.22 : 0;
+      drawSnekShadow(1 + e * 0.5);
+      const backView = { key: "back", mirror: view.mirror, back: true };
+      drawSnekLayers(backView, { rot: side * (1.42 * e + wob), dy: -6 * e, sx: 1 + 0.04 * e, sy: 1 - 0.06 * e, maceAng: 0.5 * e, plume: wob * 0.8 });
+      return true;
+    }
+
+    const sw = combat.snekSwing;
+    if (sw) {
+      const p = clamp(sw.t / sw.dur, 0, 1);
+      const pound = sw.pound;
+      let rot = 0, sx = 1, sy = 1, dx = 0, dy = 0;
+      if (p < 0.36) {
+        const u = p / 0.36;
+        const e = 1 - Math.pow(1 - u, 2);
+        rot = -0.17 * e;                 // záklon
+        sy = 1 + 0.05 * e; sx = 1 - 0.03 * e;
+        dx = -side * 4 * e;
+      } else if (p < SNEK_IMPACT_AT) {
+        const u = (p - 0.36) / (SNEK_IMPACT_AT - 0.36);
+        rot = -0.17 + 0.40 * u * u;      // předklon do úderu
+        sy = 1.05 - 0.07 * u; sx = 0.97 + 0.05 * u;
+        dx = -side * 4 + side * 11 * u * u;
+      } else if (p < 0.78) {
+        const u = (p - SNEK_IMPACT_AT) / (0.78 - SNEK_IMPACT_AT);
+        const q = Math.sin(Math.min(1, u * 1.5) * Math.PI);
+        rot = 0.23 - 0.08 * u;
+        sy = 1 - (pound ? 0.16 : 0.11) * q; sx = 1 + (pound ? 0.13 : 0.09) * q;   // squash při dopadu
+        dx = side * (7 - 4 * u); dy = 3 * q;
+      } else {
+        const u = (p - 0.78) / 0.22;
+        rot = 0.15 * (1 - u);
+        sy = 0.97 + 0.03 * u; sx = 1.02 - 0.02 * u;
+      }
+      const localRot = rot * side;
+      const ang = snekMaceAngle(p, view.back, pound);
+      drawSnekShadow(1);
+      drawSnekTrail(view, p, view.back, pound, localRot);
+      drawSnekLayers(view, { rot: localRot, sx, sy, dx, dy, maceAng: ang, plume: plumeWob });
+      drawSnekImpact();
+      return true;
+    }
+
+    if (combat.snekShellT > 0) {
+      // Ulita: přikrčí se, tělo se schová za ulitu
+      const u = combat.snekShellT / 0.85;
+      const k = Math.sin(Math.min(1, (1 - u) * 4) * Math.PI * 0.5) * Math.min(1, u * 3);
+      const tuk = Math.sin((1 - u) * 26) * 0.03 * u;
+      drawSnekShadow(1 + 0.25 * k);
+      const shellView = { key: "back", mirror: view.mirror, back: true };
+      drawSnekLayers(shellView, { sx: 1 + 0.16 * k + tuk, sy: 1 - 0.34 * k, dy: 2 * k, rot: side * 0.05 * k, hideMace: k > 0.35, maceAng: 0 });
+      drawSnekImpact();
+      return true;
+    }
+
+    if (combat.hurtT > 0.25) {
+      const u = (combat.hurtT - 0.25) / 0.45;
+      const wob = Math.sin(u * Math.PI);
+      drawSnekShadow(1);
+      drawSnekLayers(view, { rot: -0.18 * side * wob, dx: -side * 7 * wob, sx: 1 + 0.05 * wob, sy: 1 - 0.06 * wob, plume: -side * 0.25 * wob + plumeWob });
+      ctx.save();
+      ctx.globalAlpha = 0.26 * wob;
+      ctx.fillStyle = "#ff4040";
+      ctx.beginPath();
+      ctx.ellipse(hero.x, hero.y - hero.heightWorld * 0.5, 32, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return true;
+    }
+    drawSnekImpact();
+    return false;
+  }
+
   function drawHeroCombat() {
     if (currentHeroId === "orc" && drawOrcCombat()) return;
+    if (currentHeroId === "snekryt" && drawSnekCombat()) return;
     if (combat.dead) {
       const img = combatImgs.gob_crouch;
       ctx.save();
@@ -2699,6 +3088,12 @@
     combat.hurtT = 0;
     combat.orcSwing = null;
     combat.orcBlockT = 0;
+    combat.snekSwing = null;
+    combat.snekShellT = 0;
+    combat.snekImpact = null;
+    combat.snekDeathT = 0;
+    combat.maxHp = currentHeroId === "snekryt" ? SNEK_MAX_HP : 10;
+    combat.hp = combat.maxHp;
     combat.hitStop = 0;
     const ov = document.getElementById("fallenOverlay");
     if (ov) ov.classList.add("hidden");
@@ -3896,6 +4291,12 @@
       }));
       orcCombatMeta = await fetch("assets/heroes/orc_combat/meta.json").then((r) => r.json());
     } catch (err) { console.warn("orc combat", err); }
+    try {
+      await Promise.all(["front_body", "front_mace", "back_body", "back_mace"].map(async (n) => {
+        snekImgs[n] = await loadImage("assets/heroes/snekryt_combat/" + n + ".webp");
+      }));
+      snekMeta = await fetch("assets/heroes/snekryt_combat/meta.json").then((r) => r.json());
+    } catch (err) { console.warn("snekryt combat", err); }
     minimapImg = mini;
     goblinExtras.sneak_front = sneakImg;
     goblinExtras.climb = await Promise.all(Array.from({ length: 10 }, (_, i) => loadImage("assets/goblin_climb/climb_" + String(i).padStart(2, "0") + ".webp")));
@@ -3977,6 +4378,12 @@
     combat.hurtT = 0;
     combat.orcSwing = null;
     combat.orcBlockT = 0;
+    combat.snekSwing = null;
+    combat.snekShellT = 0;
+    combat.snekImpact = null;
+    combat.snekDeathT = 0;
+    combat.maxHp = currentHeroId === "snekryt" ? SNEK_MAX_HP : 10;
+    combat.hp = combat.maxHp;
     combat.hitStop = 0;
     const ov = document.getElementById("fallenOverlay");
     if (ov) ov.classList.add("hidden");
@@ -4100,9 +4507,17 @@
     if (cLbl) cLbl.textContent = def.name;
     if (dock) dock.classList.toggle("hidden-for-hero", !def.canCombat);
     const throwBtn = document.getElementById("btnThrow");
-    if (throwBtn) throwBtn.style.display = def.id === "orc" ? "none" : "";
+    if (throwBtn) throwBtn.style.display = (def.id === "orc" || def.id === "snekryt") ? "none" : "";
     combat.orcSwing = null;
     combat.orcBlockT = 0;
+    combat.snekSwing = null;
+    combat.snekShellT = 0;
+    combat.snekShellCd = 0;
+    combat.maxHp = def.id === "snekryt" ? SNEK_MAX_HP : 10;
+    combat.hp = combat.maxHp;
+    combat.dead = false;
+    updateGoblinHpBar();
+    { const ov2 = document.getElementById("fallenOverlay"); if (ov2) ov2.classList.add("hidden"); }
     if (hpEl) hpEl.classList.toggle("hidden-for-hero", !def.canCombat);
     const ov = document.getElementById("heroPickerOverlay");
     if (ov) ov.classList.add("hidden");
@@ -4263,6 +4678,8 @@
       getGuardCycle: () => lastGuardCycle,
       getGuardAttack: () => lastGuardAttack,
       getHeroMotion: () => ({ id: currentHeroId, angle: hero.angle, state: hero.state, animTime: hero.animTime, dir: dirNameFromAngle(hero.angle) }),
+      getSnekCombat: () => ({ swing: combat.snekSwing ? { t: combat.snekSwing.t, dur: combat.snekSwing.dur, hit: combat.snekSwing.hit, pound: combat.snekSwing.pound } : null, shellT: combat.snekShellT, shells: combat.snekShells, hitStop: combat.hitStop, maxHp: combat.maxHp, hp: combat.hp, deathT: combat.snekDeathT, loaded: Boolean(snekMeta && snekImgs.front_body) }),
+      setSnekPound: (v) => { combat.forcePound = v; },
       getOrcCombat: () => ({ swing: combat.orcSwing ? { t: combat.orcSwing.t, dur: combat.orcSwing.dur, hit: combat.orcSwing.hit } : null, blockT: combat.orcBlockT, blocks: combat.orcBlocks, hitStop: combat.hitStop }),
       isPointBlocked: (x, y) => isPointBlockedOnGround(x, y, 4),
       getFacing: (kind, angle, state = "walk") => {

@@ -1,0 +1,32 @@
+{
+ "front": {
+  "fw": 261,
+  "fh": 343,
+  "anchorX": 126.5,
+  "anchorY": 335.0,
+  "contentTop": 9,
+  "pivot": [
+   210,
+   186
+  ],
+  "head": [
+   219,
+   127
+  ]
+ },
+ "back": {
+  "fw": 247,
+  "fh": 350,
+  "anchorX": 121.0,
+  "anchorY": 346.0,
+  "contentTop": 11,
+  "pivot": [
+   41,
+   194
+  ],
+  "head": [
+   38,
+   104
+  ]
+ }
+}
