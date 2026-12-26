@@ -76,6 +76,7 @@
   const tileCache = new Map();
   const HERO_CATALOG = [
     { id: "goblin",    name: "Goblin",              sub: "Zvěd · boj, skok, šplhání",     height: 80,  canCombat: true,  canTraverse: true,  portrait: "assets/heroes/portraits/goblin.webp" },
+    { id: "snekryt",   name: "Šnekryt – Rytíř vlastní důležitosti", sub: "Mluvící šnek v ukradené rytířské zbroji, jehož ego je větší než jeho ulita", height: 104, canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/snekryt.webp" },
     { id: "orc",       name: "Bílý ork",            sub: "Válečník · sekera, široký sek", height: 112, canCombat: true,  canTraverse: false, portrait: "assets/heroes/portraits/orc.webp" },
     { id: "tavern",    name: "Šenkýřka",            sub: "Hospodská · chůze a běh",       height: 96,  canCombat: false, canTraverse: false, dressSway: true, portrait: "assets/heroes/portraits/tavern.webp" },
     { id: "elf",       name: "Elfí střelec",        sub: "Lovec s kuší · chůze a běh",    height: 98,  canCombat: false, canTraverse: false, portrait: "assets/heroes/portraits/elf.webp" },
@@ -893,7 +894,8 @@
     const n = def.frames;
     const mul = def.cycleMul || 1;
     const phase = ((((animClock * mul) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
-    const fi = Math.floor(phase * n) % n;
+    const still = state !== "walk" && state !== "run";
+    const fi = still ? (def.idleFrame || 0) : Math.floor(phase * n) % n;
     lastFrameCycle = { hero: fc.hero, cycle: fc.name, dir: fc.dir, frame: fi, state };
     const contentH = Math.max(1, def.anchorY - def.contentTop);
     const scale = heightWorld / contentH;
@@ -902,9 +904,19 @@
     ctx.save();
     ctx.translate(x, y - z);
     if (def.mirror) ctx.scale(-1, 1);
+    if (still && def.breathe) {
+      const b = Math.sin(animClock * 1.1);
+      ctx.translate(0, 0);
+      ctx.scale(1 - b * 0.006, 1 + b * 0.014);
+    }
     if (state === "run") {
       // faster playback comes from animTime; add forward lean toward movement and a stronger bob
       const side = Math.cos(angle);
+      if (def.runWaddle) {
+        const w = Math.sin(animClock);
+        ctx.translate(w * heightWorld * 0.025, 0);
+        ctx.rotate(w * 0.06);
+      }
       const bob = Math.abs(Math.sin(animClock)) * heightWorld * 0.03;
       const stride = Math.sin(animClock * 2);
       ctx.translate(0, -bob);
@@ -951,7 +963,7 @@
   }
 
   function drawArticulatedCharacter(opts) {
-    const { kind, x, y, z, angle, state, animTime, idleTime, heightWorld, isHero, jumpProgress } = opts;
+    let { kind, x, y, z, angle, state, animTime, idleTime, heightWorld, isHero, jumpProgress } = opts;
     const isCustomHero = (kind !== "goblin" && kind !== "guard" && kind !== "skret" && kind !== "king" && kind !== "troll");
     const partsMap = kind === "goblin" ? goblinParts : kind === "skret" ? skretParts : kind === "troll" ? trollParts : isCustomHero ? (heroRosterParts[kind] || goblinParts) : guardParts;
     const metaMap  = kind === "goblin" ? rigMeta.goblin : kind === "skret" ? rigMeta.skret : kind === "troll" ? rigMeta.troll : isCustomHero ? ((rigMeta.heroes && rigMeta.heroes[kind]) || rigMeta.goblin) : rigMeta.guard;
@@ -980,7 +992,11 @@
 
     // Optional frame-by-frame cycles (video walk), per hero and direction.
     const fcKind = isHero ? kind : (kind === "guard" ? "guard" : null);
-    const fc = fcKind ? frameCycleFor(fcKind, angle, state) : null;
+    let fc = fcKind ? frameCycleFor(fcKind, angle, state) : null;
+    if (!fc && isHero && frameCycles[kind] && !(rigMeta.heroes && rigMeta.heroes[kind])) {
+      fc = frameCycleFor(kind, angle, "walk") || frameCycleFor(kind, angle, "idle");
+      if (fc && state !== "walk" && state !== "run") state = "idle";
+    }
     if (isHero && !fc) lastFrameCycle = null;
     if (!isHero && kind === "guard") lastGuardCycle = fc ? { cycle: fc.name, dir: fc.dir, frame: Math.floor(((((animTime * (fc.def.cycleMul || 1)) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) /(Math.PI * 2) * fc.def.frames) } : null;
     if (fc) {
@@ -2722,7 +2738,8 @@
       const dx = target.x - hero.x;
       const dy = target.y - hero.y;
       const dist = Math.hypot(dx, dy);
-      const speed = hero.state === "run" ? hero.runSpeed : hero.walkSpeed;
+      const heavy = currentHeroId === "snekryt" ? 0.62 : 1; // Šnekryt je pomalý a těžký
+      const speed = (hero.state === "run" ? hero.runSpeed : hero.walkSpeed) * heavy;
       const step = speed * dt;
 
       if (dist > 0.01) {
