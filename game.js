@@ -868,6 +868,8 @@
   let orcCombatMeta = null;
   let animClock = 0;
   let lastFrameCycle = null;
+  let lastGuardCycle = null;
+  let lastGuardAttack = null;
   const DIR8 = ["right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right"];
   function dirNameFromAngle(angle) {
     const deg = ((angle * 180) / Math.PI + 360) % 360; // 0=E, 90=S (toward camera)
@@ -977,8 +979,10 @@
     }
 
     // Optional frame-by-frame cycles (video walk), per hero and direction.
-    const fc = isHero ? frameCycleFor(kind, angle, state) : null;
+    const fcKind = isHero ? kind : (kind === "guard" ? "guard" : null);
+    const fc = fcKind ? frameCycleFor(fcKind, angle, state) : null;
     if (isHero && !fc) lastFrameCycle = null;
+    if (!isHero && kind === "guard") lastGuardCycle = fc ? { cycle: fc.name, dir: fc.dir, frame: Math.floor(((((animTime * (fc.def.cycleMul || 1)) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) /(Math.PI * 2) * fc.def.frames) } : null;
     if (fc) {
       animClock = animTime;
       fc.hero = kind;
@@ -2320,6 +2324,37 @@
     }
   }
 
+  // v11: elf guard spear attack from video, only when the guard faces toward the camera.
+  const GUARD_VIDEO_ATTACK_POSES = new Set(["guard_thrust", "guard_lunge", "guard_overhead", "guard_side", "guard_spark", "guard_charge"]);
+  function guardVideoAttack(g, pose) {
+    if ((g.npcKind || "guard") !== "guard" || g.isBoss || g.dying || g.dead) return null;
+    const bank = frameCycles.guard;
+    if (!bank || !bank.attack) return null;
+    const img = frameCycleImgs["guard:attack"];
+    if (!img || !img.complete || !img.naturalWidth) return null;
+    const dir = dirNameFromAngle(g.angle);
+    if (!bank.attack.dirs.includes(dir)) return null;
+    const n = bank.attack.frames;
+    let fi;
+    if (GUARD_VIDEO_ATTACK_POSES.has(pose)) {
+      const prog = clamp(1 - (g.poseT || 0) / 0.42, 0, 1);
+      fi = Math.min(n - 1, Math.floor(prog * n));
+    } else if (pose === "guard_ready") {
+      fi = n - 1; // hold the lowered-spear stance between strikes
+    } else return null;
+    return { img, def: bank.attack, fi, dir, pose };
+  }
+  function drawGuardVideoAttack(g, va) {
+    const { img, def, fi } = va;
+    const contentH = Math.max(1, def.anchorY - def.contentTop);
+    const scale = g.heightWorld / contentH;
+    lastGuardAttack = { frame: fi, dir: va.dir, pose: va.pose, id: g.id };
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.drawImage(img, fi * def.fw, 0, def.fw, def.fh, -def.anchorX * scale, -def.anchorY * scale, def.fw * scale, def.fh * scale);
+    ctx.restore();
+  }
+
   function drawGuardCombat(g) {
     const isSkret = g.npcKind === "skret";
     let pose = g.pose || (g.combat ? "guard_ready" : null);
@@ -2352,7 +2387,9 @@
       ctx.stroke();
       ctx.restore();
     }
-    if (img) drawCombatSprite(img, g.x, g.y, g.heightWorld * (pose === "guard_cry" ? 1.02 : 1), facingLeft(g.angle));
+    const vidAtk = img ? guardVideoAttack(g, pose) : null;
+    if (vidAtk) drawGuardVideoAttack(g, vidAtk);
+    else if (img) drawCombatSprite(img, g.x, g.y, g.heightWorld * (pose === "guard_cry" ? 1.02 : 1), facingLeft(g.angle));
     else drawArticulatedCharacter({
       kind: g.npcKind || "guard", x: g.x, y: g.y, z: 0, angle: g.angle, state: g.state,
       animTime: g.animTime, idleTime: 0, heightWorld: g.heightWorld, isHero: false,
@@ -4206,6 +4243,8 @@
       getHeroes: () => HERO_CATALOG.map((h) => ({ id: h.id, name: h.name, canCombat: h.canCombat, height: h.height })),
       getCurrentHero: () => currentHeroId,
       getFrameCycle: () => lastFrameCycle,
+      getGuardCycle: () => lastGuardCycle,
+      getGuardAttack: () => lastGuardAttack,
       getHeroMotion: () => ({ id: currentHeroId, angle: hero.angle, state: hero.state, animTime: hero.animTime, dir: dirNameFromAngle(hero.angle) }),
       getOrcCombat: () => ({ swing: combat.orcSwing ? { t: combat.orcSwing.t, dur: combat.orcSwing.dur, hit: combat.orcSwing.hit } : null, blockT: combat.orcBlockT, blocks: combat.orcBlocks, hitStop: combat.hitStop }),
       isPointBlocked: (x, y) => isPointBlockedOnGround(x, y, 4),
