@@ -82,6 +82,17 @@
   let rigMeta = null;
   let baseWalkGrid = null;   // water + outer border only
   let groundWalkGrid = null; // baseWalkGrid minus blocked, jumpable, climbable
+  // v15: per-map character scale (map meta "charScale"), e.g. the tavern interior is drawn larger
+  let charScale = 1;
+  function applyMapCharScale() {
+    charScale = (meta && Number(meta.charScale) > 0) ? Number(meta.charScale) : 1;
+    const def = HERO_CATALOG.find((h) => h.id === currentHeroId);
+    if (def) hero.heightWorld = def.height * charScale;
+    hero.walkSpeed = 150 * charScale;
+    hero.runSpeed = 325 * charScale;
+  }
+  // larger bodies, but capped so narrow gaps between tavern tables stay open
+  function heroCollideR() { return 6 * Math.min(charScale, 1.5); }
   let minimapImg = null;
   let debugZones = false;
 
@@ -416,7 +427,7 @@
       const px = ax + dx * t, py = ay + dy * t;
       const c = worldToCell(px, py);
       if (!isCellWalkable(c.cx, c.cy, grid)) return false;
-      if (checkObs && i < steps && isPointInGroundObstacle(px, py, 6)) return false;
+      if (checkObs && i < steps && isPointInGroundObstacle(px, py, 6 * Math.min(charScale, 1.5))) return false;
     }
     return true;
   }
@@ -985,7 +996,7 @@
     ctx.save();
     ctx.fillStyle = isHero ? "rgba(8, 6, 4, 0.48)" : "rgba(8, 6, 4, 0.42)";
     ctx.beginPath();
-    const shMul = kind === "troll" ? 1.85 : (heightWorld > 108 ? 1.22 : 1.0);
+    const shMul = (kind === "troll" ? 1.85 : ((heightWorld / charScale) > 108 ? 1.22 : 1.0)) * charScale;
     ctx.ellipse(x, y + 2, (isHero ? 21 : 23) * shMul * shadowScale, (isHero ? 10 : 10.5) * shMul * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
@@ -998,7 +1009,8 @@
       ctx.strokeStyle = ringCol;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.ellipse(x, y - z + 2, 23, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y - z + 2, 23 * charScale, 11 * charScale, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 1.8 * charScale;
       ctx.stroke();
     }
 
@@ -2361,7 +2373,7 @@
                 hurtGoblin(3);
                 const ka = Math.atan2(hero.y - g.y, hero.x - g.x);
                 const kx = hero.x + Math.cos(ka) * 44, ky = hero.y + Math.sin(ka) * 30;
-                if (!isPointBlockedOnGround(kx, ky, 6)) { hero.x = kx; hero.y = ky; }
+                if (!isPointBlockedOnGround(kx, ky, heroCollideR())) { hero.x = kx; hero.y = ky; }
               }
             } else {
               hurtGoblin(2);
@@ -3170,10 +3182,11 @@
         hero.vy = (dy / dist) * speed;
         const nx = hero.x + hero.vx * dt;
         const ny = hero.y + hero.vy * dt;
-        if (act.type === "path" && isPointBlockedOnGround(nx, ny, 6)) {
-          if (!isPointBlockedOnGround(nx, hero.y, 6)) {
+        if (act.type === "path" && isPointBlockedOnGround(nx, ny, heroCollideR())) {
+          // v15: a slide along an axis only counts if it actually moves (axis-aligned steps otherwise froze here)
+          if (Math.abs(nx - hero.x) > 0.01 && !isPointBlockedOnGround(nx, hero.y, heroCollideR())) {
             hero.x = nx;
-          } else if (!isPointBlockedOnGround(hero.x, ny, 6)) {
+          } else if (Math.abs(ny - hero.y) > 0.01 && !isPointBlockedOnGround(hero.x, ny, heroCollideR())) {
             hero.y = ny;
           } else {
             hero.vx = 0; hero.vy = 0;
@@ -4313,7 +4326,7 @@
     try { await window.__telgarionLoadHeroParts("tavern"); } catch (e) { /* šenkýřka optional */ }
     clearMissionNpcs();
     tavern.keeperId = "keeper";
-    tavern.keeper = { x: 1900, y: 600, angle: Math.PI / 2, heightWorld: 96, name: "Šenkýřka" };
+    tavern.keeper = { x: 1900, y: 600, angle: Math.PI / 2, heightWorld: 96 * charScale, name: "Šenkýřka" };
     tavern.keeperSpoke = false;
     tavern.bubbleT = 0;
     tavern.armed = false;
@@ -4525,7 +4538,7 @@
     if (!parts) return;
     drawArticulatedCharacter({
       kind: "tavern", x: k.x, y: k.y, z: 0, angle: k.angle, state: "idle",
-      animTime: tavern.clock * 2.2, idleTime: tavern.clock, heightWorld: 96, isHero: false,
+      animTime: tavern.clock * 2.2, idleTime: tavern.clock, heightWorld: 96 * charScale, isHero: false,
     });
   }
 
@@ -4540,7 +4553,7 @@
     ctx.font = "bold 22px Georgia, serif";
     const tw = ctx.measureText(text).width;
     const bx = keeper.x - tw / 2 - 16;
-    const by = keeper.y - keeper.heightWorld - 70;
+    const by = keeper.y - keeper.heightWorld - 70 * charScale;
     ctx.fillStyle = "rgba(255,248,232,0.95)";
     ctx.strokeStyle = "rgba(90,58,26,0.9)";
     ctx.lineWidth = 2.5;
@@ -4582,6 +4595,7 @@
       }
     }
     rasterizeZonesIntoGroundGrid();
+    applyMapCharScale();
     initGuards();
     initKing();
     try { await loadNpcAssets(); } catch (e) { console.error("NPC assets", e); }
@@ -4732,6 +4746,7 @@
       }
     }
     rasterizeZonesIntoGroundGrid();
+    applyMapCharScale();
 
     // Reset combat & hero onto new map start
     combat.hp = combat.maxHp;
@@ -4852,7 +4867,7 @@
     if (!def) return false;
     await loadHeroParts(hid);
     currentHeroId = hid;
-    hero.heightWorld = def.height;
+    hero.heightWorld = def.height * charScale;
     if (!def.canTraverse && (hero.z > 0 || hero.onZone)) {
       hero.z = 0; hero.onZone = null;
       hero.x = meta.start.x; hero.y = meta.start.y;
@@ -5055,7 +5070,7 @@
       getHeroMotion: () => ({ id: currentHeroId, angle: hero.angle, state: hero.state, animTime: hero.animTime, dir: dirNameFromAngle(hero.angle) }),
       getSnekCombat: () => ({ swing: combat.snekSwing ? { t: combat.snekSwing.t, dur: combat.snekSwing.dur, hit: combat.snekSwing.hit, pound: combat.snekSwing.pound } : null, shellT: combat.snekShellT, shells: combat.snekShells, hitStop: combat.hitStop, maxHp: combat.maxHp, hp: combat.hp, deathT: combat.snekDeathT, loaded: Boolean(snekMeta && snekImgs.front_body) }),
       setSnekPound: (v) => { combat.forcePound = v; },
-      getOrcCombat: () => ({ swing: combat.orcSwing ? { t: combat.orcSwing.t, dur: combat.orcSwing.dur, hit: combat.orcSwing.hit } : null, blockT: combat.orcBlockT, blocks: combat.orcBlocks, hitStop: combat.hitStop }),
+      getOrcCombat: () => ({ swing: combat.orcSwing ? { t: combat.orcSwing.t, dur: combat.orcSwing.dur, hit: combat.orcSwing.hit } : null, blockT: combat.orcBlockT, blocks: combat.orcBlocks, hitStop: combat.hitStop, anim: hero.animTime, angle: hero.angle, y: hero.y }),
       isPointBlocked: (x, y) => isPointBlockedOnGround(x, y, 4),
       getFacing: (kind, angle, state = "walk") => {
         const p = choosePose(kind, angle, state);
