@@ -1020,3 +1020,5 @@ html, body, #app {
   .npc-gal-item { white-space: nowrap; }
   .npc-gallery-canvas { height: 42vh; }
 }
+
+.combat-dock.hidden-in-tavern { display: none !important; }

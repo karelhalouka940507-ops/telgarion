@@ -53,6 +53,18 @@
       tilesDir: "assets/sun_city/tiles",
       hasKing: false,
     },
+    krcma: {
+      id: "krcma",
+      title: "Krčma",
+      bannerLabel: "KRČMA U MEDVĚDA",
+      minimapTitle: "KRČMA",
+      metaUrl: "assets/krcma/map_meta.json",
+      zonesUrl: "assets/krcma/zones.json",
+      minimapUrl: "assets/krcma/minimap.webp",
+      tilesDir: "assets/krcma/tiles",
+      hasKing: false,
+      interior: true,
+    },
   };
   let currentMapId = "telgarion";
   const zoomLabelEl = document.getElementById("zoomLabel");
@@ -3239,6 +3251,7 @@
     if (dt > 0.001) fpsAvg = fpsAvg * 0.92 + (1 / (dt / timeScale)) * 0.08;
 
     updateHero(dt);
+    updateTavern(dt);
     if (currentHeroDef().hasWolf) {
       const wantX = hero.x - Math.cos(hero.angle) * 44 + Math.sin(hero.angle) * 18;
       const wantY = hero.y - Math.sin(hero.angle) * 34 + 10;
@@ -3441,6 +3454,9 @@
       ctx.fill();
     }
 
+    drawTavernDoorMarker();
+    drawKrcmaExitMarker();
+
     // 7. Y-SORTED CHARACTERS (Goblin + 10 Elf Guards + corpses underneath)
     drawCorpses();
     const drawList = [];
@@ -3491,11 +3507,21 @@
       });
     }
     drawMissionNpcs(drawList);
+    if (isInsideTavern()) {
+      if (tavern.keeperId) {
+        drawList.push({ sortY: tavern.keeper.y, draw: () => drawKeeper() });
+      }
+      for (const oc of KRCMA_OCCLUDERS) {
+        drawList.push({ sortY: oc.sortY, draw: () => drawOccluder(oc) });
+      }
+    }
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.draw();
     drawGateOcclusion();
     drawKingLabels();
     drawCombatFx();
+    drawKrcmaLights();
+    drawKeeperBubble();
 
     // 8. Ambient lantern fireflies
     for (const f of fireflies) {
@@ -3683,6 +3709,11 @@
         (now - lastClick.time) <= DOUBLE_CLICK_MS &&
         Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) <= DOUBLE_CLICK_DIST;
       const mode = (isDouble || e.shiftKey) ? "run" : "walk";
+      if (tavernClickHandled(world.x, world.y, mode)) {
+        if (isDouble) lastClick.time = 0;
+        else lastClick = { time: now, x: e.clientX, y: e.clientY };
+        return;
+      }
       const picked = livingGuardAt(world.x, world.y);
       if (picked && !isDouble) {
         selectGuard(picked);
@@ -3723,8 +3754,8 @@
   const btnThrow = document.getElementById("btnThrow");
   const btnMelee = document.getElementById("btnMelee");
   const btnRespawn = document.getElementById("btnRespawn");
-  if (btnThrow) btnThrow.addEventListener("click", (e) => { e.stopPropagation(); startThrow(); });
-  if (btnMelee) btnMelee.addEventListener("click", (e) => { e.stopPropagation(); startMelee(); });
+  if (btnThrow) btnThrow.addEventListener("click", (e) => { e.stopPropagation(); if (!isInsideTavern()) startThrow(); });
+  if (btnMelee) btnMelee.addEventListener("click", (e) => { e.stopPropagation(); if (!isInsideTavern()) startMelee(); });
   if (btnRespawn) btnRespawn.addEventListener("click", () => resetCombatWorld());
 
 
@@ -4196,6 +4227,340 @@
   }
 
 
+  // ===== v14: Krčma U Medvěda – vstup z Telgarionu do interiéru =====
+  const TAVERN_DOOR = { x: 3786, y: 1200, r: 52, click: { x0: 3712, y0: 1078, x1: 3852, y1: 1226 }, approach: { x: 3786, y: 1200 } };
+  const TAVERN_SPAWN = { x: 2330, y: 1410 };
+  const TAVERN_EXIT = { x: 2450, y: 1670, r: 62, click: { x0: 2250, y0: 1530, x1: 2620, y1: 1790 }, inside: { x: 2330, y: 1410 } };
+  const TAVERN_RETURN = { x: 3786, y: 1200 };
+  // Occluders: silhouette polygons (world px) + sortY = front ground contact
+  const KRCMA_OCCLUDERS = [
+    { id: "bar", sortY: 905, poly: [[1560, 640],[1660, 600],[2230, 640],[2260, 700],[2250, 880],[2160, 905],[1660, 890],[1570, 850]] },
+    { id: "stairs", sortY: 960, poly: [[1000, 420],[1430, 420],[1440, 900],[1360, 960],[1060, 930],[1000, 860]] },
+    { id: "tBack", sortY: 1135, poly: [[1120, 880],[1180, 830],[1400, 800],[1660, 840],[1690, 900],[1680, 1060],[1560, 1130],[1400, 1140],[1200, 1100],[1120, 1020]] },
+    { id: "tLeft", sortY: 1460, poly: [[690, 1160],[740, 1090],[1000, 1060],[1290, 1110],[1330, 1180],[1320, 1360],[1200, 1450],[1000, 1465],[800, 1420],[690, 1320]] },
+    { id: "tMid", sortY: 1470, poly: [[1490, 1170],[1540, 1100],[1780, 1065],[2060, 1110],[2100, 1190],[2080, 1370],[1960, 1460],[1770, 1475],[1560, 1430],[1490, 1330]] },
+    { id: "tRight", sortY: 1355, poly: [[2110, 1090],[2160, 1020],[2410, 985],[2680, 1030],[2710, 1100],[2690, 1270],[2560, 1350],[2400, 1360],[2200, 1320],[2110, 1230]] },
+    { id: "tFront", sortY: 1740, poly: [[1070, 1470],[1120, 1390],[1390, 1355],[1670, 1400],[1720, 1470],[1710, 1640],[1600, 1730],[1380, 1745],[1160, 1690],[1070, 1600]] },
+    { id: "barrelF", sortY: 1700, poly: [[1720, 1500],[1970, 1500],[1980, 1690],[1900, 1710],[1740, 1700]] },
+    { id: "barrelsOut", sortY: 1900, poly: [[280, 1400],[760, 1400],[800, 1720],[740, 1880],[300, 1880],[260, 1600]] },
+    { id: "railLeft", sortY: 2000, poly: [[0, 1080],[300, 1240],[760, 1560],[1500, 1880],[1560, 2048],[1280, 2048],[560, 1740],[80, 1460],[0, 1400]] },
+    { id: "railRight", sortY: 2000, poly: [[1500, 1880],[2080, 1560],[2260, 1500],[2270, 1760],[1900, 2048],[1500, 2048]] },
+    { id: "postDoor", sortY: 1560, poly: [[2080, 1290],[2260, 1290],[2260, 1560],[2080, 1560]] },
+    { id: "railFarRight", sortY: 1520, poly: [[2540, 1240],[2920, 1080],[2980, 1300],[2700, 1480],[2540, 1430]] },
+  ];
+  const KRCMA_LIGHTS = [
+    { x: 660, y: 940, r: 260, fire: true },
+    { x: 1620, y: 600, r: 300 },
+    { x: 1300, y: 880, r: 150 },
+    { x: 940, y: 1160, r: 150 },
+    { x: 1730, y: 1160, r: 150 },
+    { x: 2380, y: 1080, r: 150 },
+    { x: 1340, y: 1420, r: 150 },
+    { x: 300, y: 640, r: 110 },
+    { x: 700, y: 520, r: 110 },
+    { x: 2160, y: 720, r: 110 },
+  ];
+  const tavern = {
+    busy: false,
+    fade: 0,
+    pendingEnter: false,
+    armed: true,
+    returnPos: null,
+    keeperId: null,
+    keeperSpoke: false,
+    bubbleT: 0,
+    clock: 0,
+  };
+  function isInsideTavern() { return currentMapId === "krcma"; }
+
+  function ensureFadeEl() {
+    let el = document.getElementById("sceneFade");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "sceneFade";
+      el.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 380ms ease;z-index:60;";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function fadeTo(opacity) {
+    const el = ensureFadeEl();
+    el.style.opacity = String(opacity);
+    return new Promise((res) => setTimeout(res, 400));
+  }
+
+  function syncTavernUi() {
+    const dock = document.getElementById("combatDock");
+    if (dock) dock.classList.toggle("hidden-in-tavern", isInsideTavern());
+    document.body.classList.toggle("in-tavern", isInsideTavern());
+  }
+
+  async function enterTavern() {
+    if (tavern.busy || isInsideTavern()) return;
+    tavern.busy = true;
+    tavern.pendingEnter = false;
+    tavern.returnPos = { x: hero.x, y: hero.y, map: currentMapId };
+    if (currentMapId !== "telgarion") tavern.returnPos = { x: TAVERN_RETURN.x, y: TAVERN_RETURN.y, map: "telgarion" };
+    await fadeTo(1);
+    await window.__telgarionSwitchMap("krcma");
+    hero.x = TAVERN_SPAWN.x; hero.y = TAVERN_SPAWN.y;
+    hero.angle = -Math.PI * 0.75; // šikmo dozadu do místnosti
+    tavern.exteriorZoom = tavern.exteriorZoom || camera.zoom;
+    camera.zoom = clamp(Math.min(window.innerWidth / meta.worldW, window.innerHeight / meta.worldH) * 1.25, camera.minZoom, 0.8);
+    if (zoomLabelEl) zoomLabelEl.textContent = Math.round(camera.zoom * 100) + "%";
+    camera.x = hero.x; camera.y = hero.y; camera.follow = true;
+    clampCamera();
+    try { await window.__telgarionLoadHeroParts("tavern"); } catch (e) { /* šenkýřka optional */ }
+    clearMissionNpcs();
+    tavern.keeperId = "keeper";
+    tavern.keeper = { x: 1900, y: 600, angle: Math.PI / 2, heightWorld: 96, name: "Šenkýřka" };
+    tavern.keeperSpoke = false;
+    tavern.bubbleT = 0;
+    tavern.armed = false;
+    syncTavernUi();
+    await fadeTo(0);
+    tavern.busy = false;
+  }
+
+  async function exitTavern() {
+    if (tavern.busy || !isInsideTavern()) return;
+    tavern.busy = true;
+    await fadeTo(1);
+    const back = tavern.returnPos || { x: TAVERN_RETURN.x, y: TAVERN_RETURN.y, map: "telgarion" };
+    clearMissionNpcs();
+    tavern.keeperId = null;
+    await window.__telgarionSwitchMap(back.map || "telgarion");
+    hero.x = back.x; hero.y = back.y;
+    if (isPointBlockedOnGround(hero.x, hero.y, 6)) { hero.x = TAVERN_RETURN.x; hero.y = TAVERN_RETURN.y; }
+    hero.angle = Math.PI / 2;
+    if (tavern.exteriorZoom) { camera.zoom = clamp(tavern.exteriorZoom, camera.minZoom, camera.maxZoom); tavern.exteriorZoom = null; }
+    if (zoomLabelEl) zoomLabelEl.textContent = Math.round(camera.zoom * 100) + "%";
+    camera.x = hero.x; camera.y = hero.y; camera.follow = true;
+    clampCamera();
+    tavern.armed = false;
+    syncTavernUi();
+    await fadeTo(0);
+    tavern.busy = false;
+  }
+
+  function tavernClickHandled(wx, wy, mode) {
+    if (tavern.busy) return true;
+    if (currentMapId === "telgarion") {
+      const c = TAVERN_DOOR.click;
+      const near = Math.hypot(wx - TAVERN_DOOR.x, wy - TAVERN_DOOR.y) <= TAVERN_DOOR.r + 10;
+      if (near || (wx >= c.x0 && wx <= c.x1 && wy >= c.y0 && wy <= c.y1)) {
+        if (Math.hypot(hero.x - TAVERN_DOOR.x, hero.y - TAVERN_DOOR.y) <= TAVERN_DOOR.r + 14 && !hero.onZone) {
+          enterTavern();
+          return true;
+        }
+        commandHeroMove(TAVERN_DOOR.approach.x, TAVERN_DOOR.approach.y, mode);
+        tavern.pendingEnter = true;
+        return true;
+      }
+      tavern.pendingEnter = false;
+      return false;
+    }
+    if (isInsideTavern()) {
+      const c = TAVERN_EXIT.click;
+      const near = Math.hypot(wx - TAVERN_EXIT.x, wy - TAVERN_EXIT.y) <= TAVERN_EXIT.r + 10;
+      if (near || (wx >= c.x0 && wx <= c.x1 && wy >= c.y0 && wy <= c.y1)) {
+        commandHeroMove(TAVERN_EXIT.x, TAVERN_EXIT.y, mode);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function updateTavern(dt) {
+    tavern.clock += dt;
+    if (tavern.busy) return;
+    if (currentMapId === "telgarion") {
+      const d = Math.hypot(hero.x - TAVERN_DOOR.x, hero.y - TAVERN_DOOR.y);
+      if (!tavern.armed) { if (d > TAVERN_DOOR.r + 30) tavern.armed = true; return; }
+      if (tavern.pendingEnter && !hero.activeAction && hero.actionQueue.length === 0) {
+        tavern.pendingEnter = false;
+        if (d <= TAVERN_DOOR.r + 40 && !hero.onZone) enterTavern();
+      } else if (d <= TAVERN_DOOR.r && !hero.onZone && (hero.state === "walk" || hero.state === "run")) {
+        enterTavern();
+      }
+    } else if (isInsideTavern()) {
+      const d = Math.hypot(hero.x - TAVERN_EXIT.x, hero.y - TAVERN_EXIT.y);
+      if (!tavern.armed) { if (d > TAVERN_EXIT.r + 40) tavern.armed = true; }
+      else if (d <= TAVERN_EXIT.r) { exitTavern(); return; }
+      const keeper = tavern.keeper;
+      if (keeper) {
+        keeper.animTime += 0; // updated by updateMissionNpcs
+        const dk = Math.hypot(hero.x - keeper.x, hero.y - keeper.y);
+        if (dk < 520 && !tavern.keeperSpoke) { tavern.keeperSpoke = true; tavern.bubbleT = 5.5; }
+        if (dk > 760) tavern.keeperSpoke = false;
+        if (tavern.bubbleT > 0) tavern.bubbleT -= dt;
+      }
+    }
+  }
+
+  function drawTavernDoorMarker() {
+    if (currentMapId !== "telgarion" || !meta) return;
+    const d = Math.hypot(hero.x - TAVERN_DOOR.x, hero.y - TAVERN_DOOR.y);
+    const near = clamp(1 - (d - 160) / 260, 0, 1);
+    const pulse = 0.5 + 0.5 * Math.sin(tavern.clock * 3.2);
+    ctx.save();
+    // subtle glow on the doorstep
+    const glowA = 0.18 + 0.32 * near + 0.08 * pulse;
+    const grd = ctx.createRadialGradient(TAVERN_DOOR.x, TAVERN_DOOR.y, 4, TAVERN_DOOR.x, TAVERN_DOOR.y, 62);
+    grd.addColorStop(0, "rgba(255,206,110," + glowA.toFixed(3) + ")");
+    grd.addColorStop(1, "rgba(255,180,60,0)");
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.ellipse(TAVERN_DOOR.x, TAVERN_DOOR.y, 62, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,214,130," + (0.25 + 0.55 * near).toFixed(3) + ")";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(TAVERN_DOOR.x, TAVERN_DOOR.y, 40 + pulse * 4, 21 + pulse * 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (near > 0.02) {
+      const label = "🍺 Krčma";
+      ctx.globalAlpha = near;
+      ctx.font = "bold 22px Georgia, serif";
+      const tw = ctx.measureText(label).width;
+      const bx = TAVERN_DOOR.x - tw / 2 - 12;
+      const by = TAVERN_DOOR.y - 215 - pulse * 4;
+      ctx.fillStyle = "rgba(24,16,10,0.86)";
+      ctx.strokeStyle = "rgba(226,184,104,0.9)";
+      ctx.lineWidth = 2;
+      roundRect(bx, by, tw + 24, 34, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f6dfae";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, TAVERN_DOOR.x, by + 18);
+    }
+    ctx.restore();
+  }
+
+  function drawKrcmaExitMarker() {
+    if (!isInsideTavern()) return;
+    const pulse = 0.5 + 0.5 * Math.sin(tavern.clock * 3.2);
+    ctx.save();
+    const grd = ctx.createRadialGradient(TAVERN_EXIT.x, TAVERN_EXIT.y, 4, TAVERN_EXIT.x, TAVERN_EXIT.y, 80);
+    grd.addColorStop(0, "rgba(160,220,255,0.34)");
+    grd.addColorStop(1, "rgba(160,220,255,0)");
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.ellipse(TAVERN_EXIT.x, TAVERN_EXIT.y, 80, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(190,230,255,0.7)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(TAVERN_EXIT.x, TAVERN_EXIT.y, 48 + pulse * 4, 25 + pulse * 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const label = "🚪 Ven";
+    ctx.font = "bold 24px Georgia, serif";
+    const tw = ctx.measureText(label).width;
+    const bx = TAVERN_EXIT.x - tw / 2 - 12;
+    const by = TAVERN_EXIT.y + 40;
+    ctx.fillStyle = "rgba(16,18,24,0.84)";
+    ctx.strokeStyle = "rgba(170,210,240,0.85)";
+    roundRect(bx, by, tw + 24, 36, 10);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e6f3ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, TAVERN_EXIT.x, by + 19);
+    ctx.restore();
+  }
+
+  function drawOccluder(oc) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(oc.poly[0][0], oc.poly[0][1]);
+    for (let i = 1; i < oc.poly.length; i++) ctx.lineTo(oc.poly[i][0], oc.poly[i][1]);
+    ctx.closePath();
+    ctx.clip();
+    const ts = meta.tileSize;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of oc.poly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+    const minC = clamp(Math.floor(x0 / ts), 0, meta.tileCols - 1);
+    const maxC = clamp(Math.floor(x1 / ts), 0, meta.tileCols - 1);
+    const minR = clamp(Math.floor(y0 / ts), 0, meta.tileRows - 1);
+    const maxR = clamp(Math.floor(y1 / ts), 0, meta.tileRows - 1);
+    for (let r = minR; r <= maxR; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        const tile = getTile(c, r);
+        if (tile.loaded) ctx.drawImage(tile.img, c * ts, r * ts, ts, ts);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKrcmaLights() {
+    if (!isInsideTavern()) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const t = tavern.clock;
+    for (let i = 0; i < KRCMA_LIGHTS.length; i++) {
+      const L = KRCMA_LIGHTS[i];
+      const fl = L.fire
+        ? 0.82 + 0.12 * Math.sin(t * 9.1 + i) + 0.06 * Math.sin(t * 17.3 + i * 2)
+        : 0.9 + 0.07 * Math.sin(t * 6.3 + i * 1.7) + 0.03 * Math.sin(t * 13.7 + i);
+      const a = (L.fire ? 0.20 : 0.13) * fl;
+      const r = L.r * (0.96 + 0.04 * fl);
+      const g = ctx.createRadialGradient(L.x, L.y, 2, L.x, L.y, r);
+      g.addColorStop(0, "rgba(255,176,80," + a.toFixed(3) + ")");
+      g.addColorStop(0.45, "rgba(255,140,50," + (a * 0.45).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(255,120,40,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(L.x, L.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  
+  function drawKeeper() {
+    const k = tavern.keeper;
+    if (!k) return;
+    const parts = heroRosterParts.tavern;
+    if (!parts) return;
+    drawArticulatedCharacter({
+      kind: "tavern", x: k.x, y: k.y, z: 0, angle: k.angle, state: "idle",
+      animTime: tavern.clock * 2.2, idleTime: tavern.clock, heightWorld: 96, isHero: false,
+    });
+  }
+
+  function drawKeeperBubble() {
+    if (!isInsideTavern() || tavern.bubbleT <= 0) return;
+    const keeper = tavern.keeper;
+    if (!keeper) return;
+    const alpha = clamp(tavern.bubbleT / 0.6, 0, 1);
+    const text = "Vítej v krčmě, poutníku! Co to bude?";
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "bold 22px Georgia, serif";
+    const tw = ctx.measureText(text).width;
+    const bx = keeper.x - tw / 2 - 16;
+    const by = keeper.y - keeper.heightWorld - 70;
+    ctx.fillStyle = "rgba(255,248,232,0.95)";
+    ctx.strokeStyle = "rgba(90,58,26,0.9)";
+    ctx.lineWidth = 2.5;
+    roundRect(bx, by, tw + 32, 42, 14);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(keeper.x - 10, by + 42);
+    ctx.lineTo(keeper.x + 10, by + 42);
+    ctx.lineTo(keeper.x, by + 58);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,248,232,0.95)";
+    ctx.fill();
+    ctx.fillStyle = "#3a2412";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, keeper.x, by + 22);
+    ctx.restore();
+  }
+
+
   async function init() {
     resizeCanvas();
     loadingFill.style.width = "18%";
@@ -4340,16 +4705,20 @@
     });
   }
 
+  window.__telgarionSwitchMap = (id) => switchMap(id);
   async function switchMap(mapId) {
     if (!MAPS[mapId]) return false;
     if (mapId !== currentMapId) clearMissionNpcs();
-    currentMapId = mapId;
+    if (mapId !== "krcma") tavern.keeperId = null;
     const cfg = MAPS[mapId];
     const [metaRes, zonesRes, mini] = await Promise.all([
       fetch(cfg.metaUrl).then((r) => r.json()),
       fetch(cfg.zonesUrl).then((r) => r.json()),
       loadImage(cfg.minimapUrl),
     ]);
+    // v14: switch the id only together with meta, otherwise a frame drawn during loading
+    // would request the new map's tiles using the old map's tile grid (404s).
+    currentMapId = mapId;
     meta = metaRes;
     zones = zonesRes;
     minimapImg = mini;
@@ -4410,6 +4779,7 @@
     updateGoblinHpBar();
     updateHeroStateHud();
     updateMapPickerUi();
+    syncTavernUi();
 
     // Preload visible tiles
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -4458,6 +4828,7 @@
   });
   updateMapPickerUi();
 
+  window.__telgarionLoadHeroParts = (id) => loadHeroParts(id);
   async function loadHeroParts(hid) {
     if (hid === "goblin" || heroRosterParts[hid]) return;
     const poses = rigMeta && rigMeta.heroes && rigMeta.heroes[hid] ? Object.keys(rigMeta.heroes[hid]) : [];
@@ -4613,6 +4984,7 @@
     }
 
     bindNpcGallery();
+
     window.__TELGARION__ = {
       npcCatalog: () => NPC_CATALOG.map((n) => ({ ...n })),
       spawnNpc: (kind, x, y, opts) => spawnNpc(kind, x, y, opts),
@@ -4660,6 +5032,9 @@
       panTo: (wx, wy) => { camera.follow = false; camera.x = wx; camera.y = wy; clampCamera(); },
       toggleDebugZones: (v) => toggleDebugZones(v),
       commandMove: (wx, wy, mode = "walk") => commandHeroMove(wx, wy, mode),
+      tavern: () => ({ busy: tavern.busy, inside: isInsideTavern(), armed: tavern.armed, pendingEnter: tavern.pendingEnter, bubbleT: tavern.bubbleT, returnPos: tavern.returnPos, door: TAVERN_DOOR, exit: TAVERN_EXIT, keeper: tavern.keeper }),
+      enterTavern: () => enterTavern(),
+      exitTavern: () => exitTavern(),
       worldToScreen,
       setTimeScale: (v) => { timeScale = clamp(Number(v) || 1, 0.1, 20); },
       kingGoToGate: () => { if (king && king.phase !== "inside" && king.phase !== "enter" && king.phase !== "exit") { king.phase = "to_gate"; kingSetWalkTarget(zones.king.gate[0], zones.king.gate[1]); } },
